@@ -1,7 +1,9 @@
 package org.firstinspires.ftc.teamcode.Testing;
 
+import com.bylazar.configurables.annotations.Configurable;
 import com.fasterxml.jackson.jr.ob.JSON;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
+import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
@@ -12,7 +14,11 @@ import org.firstinspires.ftc.robotcore.internal.system.AppUtil;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
+@TeleOp
+@Configurable
 public class flywheelPGrapher extends LinearOpMode {
     private DcMotorEx flywheel;
     private VoltageSensor ctrlHubVoltage;
@@ -20,7 +26,7 @@ public class flywheelPGrapher extends LinearOpMode {
     private double lastPower;
 
     public static double startingValue = 12;
-    public static double increment = 1;
+    public static double increment = 0.5;
 
     public static int averageRange = 5; //Increase if data is innacurate/it doesn't have enough time to spin up
 
@@ -29,8 +35,7 @@ public class flywheelPGrapher extends LinearOpMode {
     public void runOpMode() {
         ctrlHubVoltage = hardwareMap.get(VoltageSensor.class, "Control Hub");
         File json = new File(AppUtil.FIRST_FOLDER + "/json/test.json");
-
-        StringBuilder data = new StringBuilder();
+        flywheel = hardwareMap.get(DcMotorEx.class, "TestMotor");
 
         double currentTest = startingValue;
 
@@ -42,7 +47,9 @@ public class flywheelPGrapher extends LinearOpMode {
 
         ArrayList<Double> velocities = new ArrayList<Double>(6);
 
-        int extraLoops = -1;
+        int bufferLoops = -1;
+
+        Map<Double, Double> map = new LinkedHashMap<>();
 
         while (currentTest > 0) {
             double runtime = getRuntime();
@@ -57,30 +64,35 @@ public class flywheelPGrapher extends LinearOpMode {
 
             double deltaVelocity = (velocity - velocities.get(0));
             double averageVelocity = velocities.stream().mapToDouble(Double::doubleValue).average().orElse(velocity);
+            telemetry.addData("deltaVelocity", deltaVelocity);
+            telemetry.addData("averageVelocity", averageVelocity);
 
-            if (deltaVelocity < 20 && extraLoops < 0) {
-                extraLoops = averageRange;
+            if (Math.abs(deltaVelocity) < 20 && bufferLoops < 0) {
+                bufferLoops = 20;
             }
-            if (extraLoops > 0) {
-                extraLoops -= 1;
+            if (Math.abs(deltaVelocity) > 0) {
+                bufferLoops = -1;
             }
+            if (bufferLoops > 0) {
+                bufferLoops -= 1;
+            }
+            telemetry.addData("extraLoops", bufferLoops);
 
-            if (runtime-testStarted>1 && extraLoops == 0) { //test concludes
-                try { //make json
-                    data.append(JSON.std
-                            .with(JSON.Feature.PRETTY_PRINT_OUTPUT)
-                            .composeString()
-                            .startObject()
-                            .put(String.format("%.2f", currentTest), averageVelocity)
-                            .end()
-                            .finish());
-                } catch (IOException e) {
-                    throw new RuntimeException(e);
-                }
+            if (runtime-testStarted > 3  && bufferLoops == 0) { //test concludes
+                map.put(currentTest, averageVelocity);
 
                 currentTest -= increment;
                 testStarted = getRuntime();
+
             }
+            telemetry.addData("currentTest", currentTest);
+            telemetry.update();
+        }
+        String data = null;
+        try {
+            data = JSON.std.asString(map);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
         }
         try {
             JSON.std.write(data, json);

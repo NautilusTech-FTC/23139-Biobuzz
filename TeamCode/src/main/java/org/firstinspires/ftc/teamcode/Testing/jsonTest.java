@@ -15,7 +15,6 @@ import java.util.Map;
 
 import com.fasterxml.jackson.jr.ob.JSON;
 
-@Disabled
 @TeleOp
 public class jsonTest extends LinearOpMode {
     @Override
@@ -25,7 +24,7 @@ public class jsonTest extends LinearOpMode {
 
         Map<String, String> data = Map.of(
                 "json", "test",
-                "1", "2"
+                "2", "2"
                 );
 
         try {
