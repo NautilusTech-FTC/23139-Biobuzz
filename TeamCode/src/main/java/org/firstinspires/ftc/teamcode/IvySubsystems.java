@@ -27,7 +27,6 @@ public class IvySubsystems {
     public Command pollenOn;
     public Command pollenShoot;
     public Command pollenOff;
-    public Command pollenRun;
     public Command nectarOn;
     public Command nectarShoot;
     public Command nectarOff;
@@ -69,9 +68,6 @@ public class IvySubsystems {
         intakeOn = Command.build()
                 .setStart(() -> {
                     intake.intake(true, false);
-                })
-                .setEnd(endCondition -> {
-                    intake.intake(false, false);
                 })
                 .setDone(() -> true);
         intakeOff = Command.build()

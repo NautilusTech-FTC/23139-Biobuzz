@@ -64,6 +64,29 @@ public class Auto extends OpMode {
 
     private final Pose shootToParkCtrl = poseFactory.of(57.35, 116.66, 270);
 
+    //Gayatri auto
+    private final Pose startG = poseFactory.of(53.7957, 7.9046, 90);
+    private final Pose path1G = poseFactory.of(8.8616, 7.9573, 179.1754);
+    private final Pose path1Control1 = poseFactory.of(53.7225, 24.2649, 0);
+    private final Pose path1Control2 = poseFactory.of(34.2985, 15.6609, 0);
+    private final Pose path1Control3 = poseFactory.of(29.0813, 7.6662, 0);
+    private final Pose point2Start = poseFactory.of(8.8616, 7.9573, 180);
+    private final Pose point2 = poseFactory.of(59.5034, 131.7167, 270);
+    private final Pose point2Control1 = poseFactory.of(25.2503, 105.116, 0);
+    private final Pose point2Control2 = poseFactory.of(57.2933, 119.0241, 0);
+    private final Pose alliancePollenIntake = poseFactory.of(8.0152, 102.0252, 270);
+    private final Pose alliancePollenIntakeControl1 = poseFactory.of(63.4193, 117.5224, 0);
+    private final Pose alliancePollenIntakeControl2 = poseFactory.of(32.272, 133.8791, 0);
+    private final Pose alliancePollenIntakeControl3 = poseFactory.of(8.5455, 122.8207, 0);
+    private final Pose shoot3 = poseFactory.of(58.5875, 137.6485, 270);
+    private final Pose shoot3Control1 = poseFactory.of(66.9304, 111.2917, 0);
+    private final Pose pushAndPark = poseFactory.of(8.9348, 98.1923, 270);
+    private final Pose pushAndParkControl1 = poseFactory.of(54.6994, 99.3441, 0);
+    private final Pose pushAndParkControl2 = poseFactory.of(3.3194, 92.3586, 0);
+    private final Pose pushAndParkControl3 = poseFactory.of(39.8796, 53.4722, 0);
+    private final Pose pushAndParkControl4 = poseFactory.of(3.2056, 44.6698, 0);
+
+
     Command spinUpWait = waitMs(2000);
     Command shootPause = waitMs(5000);
     Command waitTillShoot = waitMs(15000);
@@ -131,6 +154,60 @@ public class Auto extends OpMode {
                 ivy.flowerUp
         );
     }
+
+    public Command gayatriAuto() {
+        return sequential(
+                deadline(
+                        spinUpWait,
+                        ivy.pollenOn
+                ),
+                deadline (
+                        shootPause,
+                        ivy.pollenShoot,
+                        ivy.transferOn
+                ),
+                ivy.pollenOff,
+                ivy.transferOff,
+                ivy.intakeOn,
+                ivy.transferOn,
+                follow(follower, path1()),
+                ivy.intakeOff,
+                ivy.transferOff,
+                follow(follower, path2()),
+                deadline(
+                        spinUpWait,
+                        ivy.pollenOn
+                ),
+                deadline (
+                        shootPause,
+                        ivy.pollenShoot,
+                        ivy.transferOn
+                ),
+                ivy.pollenOff,
+                ivy.transferOff,
+                ivy.intakeOn,
+                ivy.transferOn,
+                follow(follower, alliancePollenIntake()),
+                ivy.intakeOff,
+                ivy.transferOff,
+                follow(follower, shoot3()),
+                follow(follower, complexPath1()),
+                follow(follower, complexPath2()),
+                deadline(
+                        spinUpWait,
+                        ivy.pollenOn
+                ),
+                deadline (
+                        shootPause,
+                        ivy.pollenShoot,
+                        ivy.transferOn
+                ),
+                ivy.pollenOff,
+                ivy.transferOff,
+                follow(follower, pushAndPark())
+        );
+    }
+
     @Override
     public void init () {
         Scheduler.reset();
@@ -145,6 +222,9 @@ public class Auto extends OpMode {
         }
         if (Robot.Infoz.auto == Robot.autos.WAIT_AND_SHOOT) {
             schedule(waitAndShoot());
+        }
+        if (Robot.Infoz.auto == Robot.autos.GAYATRI_AUTO) {
+            schedule(gayatriAuto());
         }
     }
 
@@ -197,4 +277,25 @@ public class Auto extends OpMode {
     public Path complexPath3() {
         return Paths.curve(flowerIntake, point5Control1, park3).constant(park3);
     }
+
+    public Path path1() {
+        return Paths.curve(startG, path1Control1, path1Control2, path1Control3, path1G).tangent();
+    }
+
+    public Path path2() {
+        return Paths.curve(point2Start, point2Control1, point2Control2, point2).linear(point2Start, point2);
+    }
+
+    public Path alliancePollenIntake() {
+        return Paths.curve(point2, alliancePollenIntakeControl1, alliancePollenIntakeControl2, alliancePollenIntakeControl3, alliancePollenIntake).constant(alliancePollenIntake);
+    }
+
+    public Path shoot3() {
+        return Paths.curve(alliancePollenIntake, shoot3Control1, shoot3).constant(shoot3);
+    }
+
+    public Path pushAndPark() {
+        return Paths.curve(shoot3, pushAndParkControl1, pushAndParkControl2, pushAndParkControl3, pushAndParkControl4, pushAndPark).constant(pushAndPark);
+    }
+
 }
