@@ -4,7 +4,7 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 
-import org.firstinspires.ftc.teamcode.Subsystems.PID.PIDFClamping;
+import org.firstinspires.ftc.teamcode.util.Controllers.PIDFClamping;
 
 public class ClampShooter {
     public PIDFClamping clamp = new PIDFClamping(); //Public cuz tuning

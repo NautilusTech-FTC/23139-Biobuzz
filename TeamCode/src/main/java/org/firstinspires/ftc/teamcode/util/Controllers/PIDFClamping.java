@@ -1,15 +1,12 @@
-package org.firstinspires.ftc.teamcode.Subsystems.PID;
+package org.firstinspires.ftc.teamcode.util.Controllers;
 
-import com.qualcomm.robotcore.hardware.DcMotor;
-import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
-public class PIDClamping {
-    private DcMotor motor;
-
+public class PIDFClamping {
     private double p;
     private double i;
     private double d;
+    private double f;
 
     private double error;
     private double lastError;
@@ -26,17 +23,17 @@ public class PIDClamping {
     private double rawOut;
     private double output;
 
+    //Tuning:
+    double stepSizes[] = {10.0, 1.0, 0.1, 0.01, 0.001, 0.0001};
+    int stepIndex = 1;
+
     ElapsedTime timer = new ElapsedTime();
 
-    public PIDClamping(HardwareMap hardwareMap, String motor, DcMotor.RunMode runMode) {
-        this.motor = hardwareMap.get(DcMotor.class, motor);
-        this.motor.setMode(runMode);
-    }
-
-    public void setPID(double p, double i, double d) {
+    public void setPIDF(double p, double i, double d, double f) {
         this.p = p;
         this.i = i;
         this.d = d;
+        this.f = f;
     }
 
     public void setTarget(double target) {
@@ -51,15 +48,7 @@ public class PIDClamping {
         this.minOut = minOut;
     }
 
-    public double getPosition() {
-        return(motor.getCurrentPosition());
-    }
-
-    public double getPower() {
-        return(motor.getPower());
-    }
-
-    public void runPID(double value) {
+    public double runPIDF(double value) {
         double time = timer.seconds();
 
         error = target - value;
@@ -69,19 +58,41 @@ public class PIDClamping {
             integral = 0;
         }
 
-        rawOut = (p * error) + (i * integral) + (d * derivative);
+        rawOut = (p * error) + (i * integral) + (d * derivative) + (f * target);
 
         if (rawOut >= maxOut && error > 0) {}
         else if (rawOut <= minOut && error < 0) {}
         else {integral = integral + (error * time);}
 
         output = Math.max(minOut, Math.min(maxOut, rawOut));
-        motor.setPower(output);
 
         lastError = error;
         lastTarget = target;
 
         timer.reset();
+
+        return output;
+    }
+
+    //Tuning:
+    public void tunePIDF(boolean stepUp, boolean vDown1, boolean vUp1, boolean vDown2, boolean vUp2) {
+        if (stepUp) {
+            stepIndex = (stepIndex + 1) % stepSizes.length;
+        }
+
+        if (vDown1) {
+            f -= stepSizes[stepIndex];
+        }
+        if (vUp1) {
+            f += stepSizes[stepIndex];
+        }
+
+        if (vDown2) {
+            p -= stepSizes[stepIndex];
+        }
+        if (vUp2) {
+            p += stepSizes[stepIndex];
+        }
     }
 
 }

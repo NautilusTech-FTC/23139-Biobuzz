@@ -24,6 +24,7 @@ import static org.firstinspires.ftc.teamcode.AprilTag.hiveTip;
 import org.firstinspires.ftc.teamcode.Subsystems.DriveTrain;
 import org.firstinspires.ftc.teamcode.Subsystems.Flower;
 import org.firstinspires.ftc.teamcode.Subsystems.PIDFShooter;
+import org.firstinspires.ftc.teamcode.Subsystems.TurretController;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 import java.util.List;
@@ -32,8 +33,7 @@ import java.util.List;
 @TeleOp
 public class MainTeleOp extends OpMode {
     private DriveTrain drive;
-    private PIDFShooter shooterP;
-    private PIDFShooter shooterN;
+    private TurretController turret;
     private Flower flower;
 
     private DcMotor intake;
@@ -55,10 +55,6 @@ public class MainTeleOp extends OpMode {
 
     private boolean flowerDeploy;
     private boolean flowerLift;
-
-
-    public static double pollenV = 900;
-    public static double nectarV = 940;
 
     private double runTime;
 
@@ -84,17 +80,9 @@ public class MainTeleOp extends OpMode {
         intake = hardwareMap.get(DcMotor.class, "IntakeMotor");
         transfer = hardwareMap.get(DcMotor.class, "TransferMotor");
 
-        shooterP = new PIDFShooter(hardwareMap, "PollenMotor", "PollenGate", RUN_USING_ENCODER, REVERSE);
-        shooterN = new PIDFShooter(hardwareMap, "NectarMotor", "NectarGate", RUN_USING_ENCODER, REVERSE);
-        flower = new Flower(hardwareMap, "FlowerRamp", Servo.Direction.REVERSE);
+        turret = new TurretController(hardwareMap);
 
-        //config shooters
-        shooterP.setCloseGate(0.269);
-        shooterP.setOpenGate(0.303);
-        shooterP.pidf.setPIDF(0.00122, 0, 0.00003, 0.0004225);
-        shooterN.setCloseGate(0);
-        shooterN.setOpenGate(0.02);
-        shooterN.pidf.setPIDF(0.0012, 0, 0, 0.0004225);
+        flower = new Flower(hardwareMap, "FlowerRamp", Servo.Direction.REVERSE);
 
         flower.setIntakeDown(0.6);
         flower.setIntakeUp(0);
@@ -130,13 +118,10 @@ public class MainTeleOp extends OpMode {
         intake();
         transfer();
 
+        turret.projectPose(follower);
+        turret.aimToPose(new Pose(0,0)); //TODO: make this not 0, 0 maybe? idk
+        turret.runMotors(1000,1000); //TODO: adjust temporary velocity constants
 
-
-        shooterP.shoot(pollenOn, !pollenOn, pollenV);
-        shooterN.shoot(nectarOn, !nectarOn, nectarV);
-
-        shooterP.ctrlGate(pollenOpen, !pollenOpen);
-        shooterN.ctrlGate(nectarOpen, !nectarOpen);
         flower.lift(flowerDeploy, flowerLift);
         telemetry.addData("Loop Time (ms)", loopTimer.milliseconds());
         loopTimer.reset();

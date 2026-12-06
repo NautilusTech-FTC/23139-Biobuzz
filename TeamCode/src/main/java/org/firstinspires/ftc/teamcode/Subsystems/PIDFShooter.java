@@ -4,7 +4,7 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 
-import org.firstinspires.ftc.teamcode.Subsystems.PID.PIDF;
+import org.firstinspires.ftc.teamcode.util.Controllers.PIDF;
 
 public class PIDFShooter {
     public PIDF pidf = new PIDF(); //Public cuz tuning
