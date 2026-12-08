@@ -35,7 +35,7 @@ public class TurretController {
     private final int encoderTPR = 8192; //encoder ticks per revolution
     private final double encoderConst = (double) encoderTPR / (Math.PI * 2); //Used to convert angles into encoder ticks
 
-    private Pose projectedPose;
+    private Pose poseCalculated;
 
     private PIDConstants pollenConsts, nectarConsts;
     private PIDFS pollenController, nectarController;
@@ -43,7 +43,7 @@ public class TurretController {
     private DcMotorEx pollenShooter, nectarShooter;
     private double lastPollenPower, lastNectarPower;
 
-    private DigitalChannel slipRingEncoder;
+    private DigitalChannel slipRingHall;
 
     VoltageSensor ctrlHubVoltage;
 
@@ -69,8 +69,8 @@ public class TurretController {
         pollenShooter.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         nectarShooter.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
 
-        slipRingEncoder = hardwareMap.get(DigitalChannel.class, "slipRingP");
-        slipRingEncoder.setMode(DigitalChannel.Mode.INPUT);
+        slipRingHall = hardwareMap.get(DigitalChannel.class, "pHall");
+        slipRingHall.setMode(DigitalChannel.Mode.INPUT);
 
         ctrlHubVoltage = hardwareMap.get(VoltageSensor.class, "Control Hub");
     }
@@ -98,7 +98,7 @@ public class TurretController {
     }
 
     /**
-     * This must be ran before calling any other methods. This updates the pose and projects it forwards predictTime seconds
+     * This method is one of two that will set the poseCalculated, allowing the other methods to work off of it
      * @param follower Pedro follower
      */
     public void projectPose(Follower follower) {
@@ -112,7 +112,16 @@ public class TurretController {
                 robotVelocity.omega * predictTime
         );
 
-        projectedPose = currentPose.plus(futurePoseChange);
+        poseCalculated = currentPose.plus(futurePoseChange);
+    }
+
+    /**
+     * This method is one of two that will set the poseCalculated, allowing the other methods to work off of it
+     * This one just sets the bot pose to a position
+     * @param pose pose to set the robot to
+     */
+    public void setBotPose(Pose pose) {
+        poseCalculated = pose;
     }
 
     /**
@@ -120,7 +129,7 @@ public class TurretController {
      * @param targetPose the pose you are aiming at
      */
     public void aimToPose(Pose targetPose) {
-        double targetAngle = Math.atan2(targetPose.y() - projectedPose.y(), targetPose.x() - projectedPose.x()) - projectedPose.heading();
+        double targetAngle = Math.atan2(targetPose.y() - poseCalculated.y(), targetPose.x() - poseCalculated.x()) - poseCalculated.heading();
 
         turretToAngle(targetAngle);
     }
@@ -130,8 +139,8 @@ public class TurretController {
      * @param targetPose the pose you are aiming at
      */
     public void runMotorsAdaptive(Pose targetPose) {
-        Pose pollenPose = projectedPose.plus(new Pose(-3.93701*Math.cos(projectedPose.heading()), -3.93701*Math.sin(projectedPose.heading())));
-        Pose nectarPose = projectedPose.plus(new Pose(4.40945*Math.cos(projectedPose.heading()), 4.40945*Math.sin(projectedPose.heading())));
+        Pose pollenPose = poseCalculated.plus(new Pose(-3.93701*Math.cos(poseCalculated.heading()), -3.93701*Math.sin(poseCalculated.heading())));
+        Pose nectarPose = poseCalculated.plus(new Pose(4.40945*Math.cos(poseCalculated.heading()), 4.40945*Math.sin(poseCalculated.heading())));
         double pollenDistance = Math.sqrt(((targetPose.y() - pollenPose.y())*(targetPose.y() - pollenPose.y())) + ((targetPose.x() - pollenPose.x())*(targetPose.x() - pollenPose.x())));
         double pollenSpeed = speedForVelP.getNearest(pollenDistance);
         double nectarDistance = Math.sqrt(((targetPose.y() - nectarPose.y())*(targetPose.y() - pollenPose.y())) + ((targetPose.x() - pollenPose.x())*(targetPose.x() - pollenPose.x())));
@@ -187,8 +196,8 @@ public class TurretController {
     }
 
     public void calibrateEncoder() {
-        if (slipRingEncoder.getState()) {
-            turretPos = turretEncoder.getCurrentPosition();
+        turretPos = turretEncoder.getCurrentPosition();
+        if (slipRingHall.getState()) {
             zeroTicks = (turretPos - (encoderTPR/4)) % encoderTPR;
         }
     }
@@ -197,7 +206,7 @@ public class TurretController {
      * Sets the servo while also implementing caching and disabling pwm when speed = 0
      * @param value The speed the servo is set to
      */
-    private void setServo(int value) {
+    public void setServo(int value) {
         if (value == turretServoLastValue) {return;}
 
         if (value == 0) {
@@ -214,6 +223,27 @@ public class TurretController {
 
         turretServoLastValue = value;
     }
+
+
+    //get methods for testing
+
+    public boolean getHall() {
+        return slipRingHall.getState();
+    }
+
+    public int getEncoder() {
+        return turretEncoder.getCurrentPosition();
+    }
+
+    public int getZeroTicks() {
+        return zeroTicks;
+    }
+
+    public Pose getCalcPose() {
+        return poseCalculated;
+    }
+
+
 
 
 }
