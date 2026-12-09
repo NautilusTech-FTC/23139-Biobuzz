@@ -22,7 +22,9 @@ public class Robot {
     public enum autos {
         PUSH_OTHER_BOT,
         SHOOT_AND_PUSH,
-        WAIT_AND_SHOOT
+        WAIT_AND_SHOOT,
+        THREE_TIP,
+        FOUR_SHOOT
     }
 
     public static class Infoz {
