@@ -111,6 +111,9 @@ public class MainTeleOp extends OpMode {
 
         aprilTag.init(hardwareMap);
 
+        transfer.setDirection(REVERSE);
+        //intake.setDirection(REVERSE);
+
 
 
     }
