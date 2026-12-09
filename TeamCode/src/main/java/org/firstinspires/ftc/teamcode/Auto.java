@@ -77,6 +77,32 @@ public class Auto extends OpMode {
     private final Pose threeTipPath8Segment1Start = poseFactory.of(10.5616, 97.1565, 180);
     private final Pose threeTipPath8Segment1End = poseFactory.of(10.5616, 97.1565, 315);
 
+    //Four Shoot Auto
+    private final Pose fourShootStart = poseFactory.of(54.4046, 7.6318, 90);
+    private final Pose shoot1 = poseFactory.of(58.81, 10.28, 90);
+    private final Pose flowerIntake1 = poseFactory.of(11.6824, 47.036, -178.9745);
+    private final Pose flowerIntake1Control1 = poseFactory.of(44.1206, 47.6166, 0);
+    private final Pose shoot2Start = poseFactory.of(11.6824, 47.036, 180);
+    private final Pose shoot2 = poseFactory.of(58.81, 131.22, 270);
+    private final Pose shoot2Control1 = poseFactory.of(29.4026, 58.0409, 0);
+    private final Pose shoot2Control2 = poseFactory.of(14.8751, 90.1795, 0);
+    private final Pose shoot2Control3 = poseFactory.of(55.2318, 109.3317, 0);
+    private final Pose flowerIntake2Start = poseFactory.of(58.81, 131.22, 270);
+    private final Pose flowerIntake2 = poseFactory.of(46.9001, 127.1071, 90);
+    private final Pose flowerIntake2Control1 = poseFactory.of(50.7645, 116.9382, 0);
+    private final Pose shoot3Start = poseFactory.of(46.9001, 127.1071, 90);
+    private final Pose shoot3 = poseFactory.of(58.81, 131.22, 270);
+    private final Pose shoot3Control1 = poseFactory.of(50.76, 116.94, 0);
+    private final Pose gardenIntakeStart = poseFactory.of(58.81, 131.22, 270);
+    private final Pose gardenIntake = poseFactory.of(7.9558, 7.5832, 180);
+    private final Pose gardenIntakeControl1 = poseFactory.of(63.4061, 18.1631, 0);
+    private final Pose gardenIntakeControl2 = poseFactory.of(63.9788, 11.9042, 0);
+    private final Pose shoot4Start = poseFactory.of(7.9558, 7.5832, 180);
+    private final Pose shoot4 = poseFactory.of(58.81, 10.28, 90);
+    private final Pose shoot4Control1 = poseFactory.of(36.9255, 22.8795, 0);
+    private final Pose parkStart = poseFactory.of(58.81, 10.28, 90);
+    private final Pose park = poseFactory.of(10.4366, 93.8995, 0);
+    private final Pose parkControl1 = poseFactory.of(23.9878, 39.0881, 0);
 
     Command spinUpWait = waitMs(2000);
     Command shootPause = waitMs(2500);
@@ -186,6 +212,58 @@ public class Auto extends OpMode {
         );
     }
 
+    public Command fourShoot() {
+        return sequential(
+                follow(follower, shoot1()),
+                deadline (
+                        spinUpWait,
+                        ivy.pollenOn
+                ),
+                deadline (
+                        shootPause,
+                        ivy.pollenShoot,
+                        ivy.transferOn
+                ),
+                follow(follower, flowerIntake1()),
+                //flower ramp stuff
+                follow(follower, shoot2()),
+                deadline (
+                        spinUpWait,
+                        ivy.pollenOn
+                ),
+                deadline (
+                        shootPause,
+                        ivy.pollenShoot,
+                        ivy.transferOn
+                ),
+                follow(follower, flowerIntake2()),
+                //flower ramp stuff
+                follow(follower, shoot3()),
+                deadline (
+                        spinUpWait,
+                        ivy.pollenOff
+                ),
+                deadline (
+                        shootPause,
+                        ivy.pollenShoot,
+                        ivy.transferOn
+                ),
+                follow(follower, gardenIntake()),
+                follow(follower, shoot4()),
+                deadline (
+                        spinUpWait,
+                        ivy.pollenOff
+                ),
+                deadline (
+                        shootPause,
+                        ivy.pollenShoot,
+                        ivy.transferOn
+                ),
+                follow(follower, park())
+        );
+    }
+
+
     @Override
     public void init () {
         Scheduler.reset();
@@ -203,6 +281,9 @@ public class Auto extends OpMode {
         }
         if (Robot.Infoz.auto == Robot.autos.THREE_TIP) {
             schedule(threeTip());
+        }
+        if (Robot.Infoz.auto == Robot.autos.FOUR_SHOOT) {
+            schedule(fourShoot());
         }
     }
 
@@ -273,4 +354,36 @@ public class Auto extends OpMode {
         return Paths.curve(threeTipPath7, threeTipPath8Control1, threeTipPath8).heading(Interpolator.piecewise().until(0.2, Interpolator.linear(threeTipPath8Segment1Start, threeTipPath8Segment1End)).until(1, Interpolator.tangent.reverse()));
     }
 
+    // Four Shoot Auto
+    public Path shoot1() {
+        return Paths.line(fourShootStart, shoot1).constant(shoot1);
+    }
+
+    public Path flowerIntake1() {
+        return Paths.curve(shoot1, flowerIntake1Control1, flowerIntake1).tangent();
+    }
+
+    public Path shoot2() {
+        return Paths.curve(shoot2Start, shoot2Control1, shoot2Control2, shoot2Control3, shoot2).linear(shoot2Start, shoot2);
+    }
+
+    public Path flowerIntake2() {
+        return Paths.curve(flowerIntake2Start, flowerIntake2Control1, flowerIntake2).linear(flowerIntake2Start, flowerIntake2);
+    }
+
+    public Path shoot3() {
+        return Paths.curve(shoot3Start, shoot3Control1, shoot3).linear(shoot3Start, shoot3);
+    }
+
+    public Path gardenIntake() {
+        return Paths.curve(gardenIntakeStart, gardenIntakeControl1, gardenIntakeControl2, gardenIntake).linear(gardenIntakeStart, gardenIntake);
+    }
+
+    public Path shoot4() {
+        return Paths.curve(shoot4Start, shoot4Control1, shoot4).linear(shoot4Start, shoot4);
+    }
+
+    public Path park() {
+        return Paths.curve(parkStart, parkControl1, park).linear(parkStart, park);
+    }
 }
