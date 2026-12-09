@@ -17,13 +17,11 @@ import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import static com.qualcomm.robotcore.hardware.DcMotorSimple.Direction.*;
-import static com.qualcomm.robotcore.hardware.DcMotor.RunMode.*;
 
 import static org.firstinspires.ftc.teamcode.AprilTag.hiveTip;
 
 import org.firstinspires.ftc.teamcode.Subsystems.DriveTrain;
 import org.firstinspires.ftc.teamcode.Subsystems.Flower;
-import org.firstinspires.ftc.teamcode.Subsystems.PIDFShooter;
 import org.firstinspires.ftc.teamcode.Subsystems.TurretController;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
@@ -50,7 +48,7 @@ public class MainTeleOp extends OpMode {
     private double transInTrigger, transOutTrigger;
 
     private boolean pollenToggle, pollenOn, nectarToggle,  nectarOn, pollenOpen, pollenClose, nectarOpen, nectarClose;
-    private boolean aimButton;
+    private boolean alignButton;
     private double pollenCooldown, nectarCooldown;
 
     private boolean flowerDeploy;
@@ -142,7 +140,7 @@ public class MainTeleOp extends OpMode {
         nectarOpen = gamepad2.a;
         flowerDeploy = gamepad1.dpad_down;
         flowerLift = gamepad1.dpad_up;
-        aimButton = gamepad1.a;
+        alignButton = gamepad1.a;
 
         runTime = getRuntime();
     }
@@ -208,10 +206,9 @@ public class MainTeleOp extends OpMode {
 
         //telemetry.addData("tip", aprilTag.currentTip);
 
-        if(aimButton) {
-
-            //Aim code will overwrite powers
-            double angle = Math.atan2(targetY-pose.y(), targetX-pose.x());
+        if (alignButton) {
+            //Align code will overwrite powers
+            double angle = (Math.round(pose.heading()*2/Math.PI))*Math.PI/2;
             //telemetry.addData("heading angle", angle);
             powers = ManualDrive.headingLock(follower, Controller.proportional(.75), powers, angle);
         }

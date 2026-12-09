@@ -6,6 +6,7 @@ import com.pedropathing.math.Velocity;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.qualcomm.robotcore.hardware.DigitalChannel;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.ServoImplEx;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
@@ -16,13 +17,14 @@ import org.firstinspires.ftc.teamcode.util.LookupTable;
 
 public class TurretController {
     private LookupTable timeOfFlight;
-    private LookupTable speedForVel;
+    private LookupTable speedForVelP;
+    private LookupTable speedForVelN;
 
-    private ServoImplEx turretServo;
+    private final ServoImplEx turretServo;
     private int turretServoLastValue = 0;
-    private static int minimumServoDistance = 0;
+    public static int minimumServoDistance = 0;
 
-    private DcMotorEx turretEncoder;
+    private final DcMotorEx turretEncoder;
 
     public static double predictTime = 1;
 
@@ -31,17 +33,17 @@ public class TurretController {
 
 
     private final int encoderTPR = 8192; //encoder ticks per revolution
-    private final double encoderConst = (double) encoderTPR / 360; //Used to convert angles into encoder ticks
+    private final double encoderConst = (double) encoderTPR / (Math.PI * 2); //Used to convert angles into encoder ticks
 
-    private Pose currentPose;
-    private Velocity robotVelocity;
-    private Pose projectedPose;
+    private Pose poseCalculated;
 
     private PIDConstants pollenConsts, nectarConsts;
     private PIDFS pollenController, nectarController;
 
     private DcMotorEx pollenShooter, nectarShooter;
     private double lastPollenPower, lastNectarPower;
+
+    private DigitalChannel slipRingHall;
 
     VoltageSensor ctrlHubVoltage;
 
@@ -67,6 +69,9 @@ public class TurretController {
         pollenShooter.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         nectarShooter.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
 
+        slipRingHall = hardwareMap.get(DigitalChannel.class, "pHall");
+        slipRingHall.setMode(DigitalChannel.Mode.INPUT);
+
         ctrlHubVoltage = hardwareMap.get(VoltageSensor.class, "Control Hub");
     }
 
@@ -76,7 +81,11 @@ public class TurretController {
     }
 
     private void initSFV() {
-        speedForVel.put(1,1);
+        speedForVelP = new LookupTable();
+        speedForVelN = new LookupTable();
+
+        speedForVelP.put(1,1);
+        speedForVelN.put(1,1);
         //TODO: tune and put in values
     }
 
@@ -89,21 +98,30 @@ public class TurretController {
     }
 
     /**
-     * This must be ran before calling any other methods. This updates the pose and projects it forwards predictTime seconds
+     * This method is one of two that will set the poseCalculated, allowing the other methods to work off of it
      * @param follower Pedro follower
      */
     public void projectPose(Follower follower) {
         //Get predicted pose
-        currentPose = follower.pose();
-        robotVelocity = follower.velocity();
+        Pose currentPose = follower.pose();
+        Velocity robotVelocity = follower.velocity();
 
-        Pose deltaPose = new Pose(
+        Pose futurePoseChange = new Pose(
                 robotVelocity.vx * predictTime,
                 robotVelocity.vy * predictTime,
                 robotVelocity.omega * predictTime
         );
 
-        projectedPose = currentPose.plus(deltaPose);
+        poseCalculated = currentPose.plus(futurePoseChange);
+    }
+
+    /**
+     * This method is one of two that will set the poseCalculated, allowing the other methods to work off of it
+     * This one just sets the bot pose to a position
+     * @param pose pose to set the robot to
+     */
+    public void setBotPose(Pose pose) {
+        poseCalculated = pose;
     }
 
     /**
@@ -111,7 +129,7 @@ public class TurretController {
      * @param targetPose the pose you are aiming at
      */
     public void aimToPose(Pose targetPose) {
-        double targetAngle = Math.atan2(targetPose.y() - projectedPose.y(), targetPose.x() - projectedPose.x()) - projectedPose.heading();
+        double targetAngle = Math.atan2(targetPose.y() - poseCalculated.y(), targetPose.x() - poseCalculated.x()) - poseCalculated.heading();
 
         turretToAngle(targetAngle);
     }
@@ -121,17 +139,15 @@ public class TurretController {
      * @param targetPose the pose you are aiming at
      */
     public void runMotorsAdaptive(Pose targetPose) {
-        //TODO: Write this
-    }
+        Pose pollenPose = poseCalculated.plus(new Pose(-3.93701*Math.cos(poseCalculated.heading()), -3.93701*Math.sin(poseCalculated.heading())));
+        Pose nectarPose = poseCalculated.plus(new Pose(4.40945*Math.cos(poseCalculated.heading()), 4.40945*Math.sin(poseCalculated.heading())));
+        double pollenDistance = Math.sqrt(((targetPose.y() - pollenPose.y())*(targetPose.y() - pollenPose.y())) + ((targetPose.x() - pollenPose.x())*(targetPose.x() - pollenPose.x())));
+        double pollenSpeed = speedForVelP.getNearest(pollenDistance);
+        double nectarDistance = Math.sqrt(((targetPose.y() - nectarPose.y())*(targetPose.y() - pollenPose.y())) + ((targetPose.x() - pollenPose.x())*(targetPose.x() - pollenPose.x())));
+        double nectarSpeed = speedForVelN.getNearest(nectarDistance);
 
-    /**
-     * This sets the speed based on variables fed in
-     * @param pollenTarget target velocity for pollen
-     * @param nectarTarget target velocity for nectar
-     */
-    public void runMotors(double pollenTarget, double nectarTarget) {
-        pollenController.setTarget(pollenTarget);
-        pollenController.setTarget(nectarTarget);
+        pollenController.setTarget(pollenSpeed);
+        nectarController.setTarget(nectarSpeed);
 
         double voltageComp = 12/ctrlHubVoltage.getVoltage();
 
@@ -142,7 +158,25 @@ public class TurretController {
         nectarShooter.setPower(nectarPower);
     }
 
-    public void runMotors() {
+    /**
+     * This sets the speed based on variables fed in
+     * @param pollenTarget target velocity for pollen
+     * @param nectarTarget target velocity for nectar
+     */
+    public void runMotors(double pollenTarget, double nectarTarget) {
+        pollenController.setTarget(pollenTarget);
+        nectarController.setTarget(nectarTarget);
+
+        double voltageComp = 12/ctrlHubVoltage.getVoltage();
+
+        double pollenPower = pollenController.run(pollenShooter.getVelocity()) * voltageComp;
+        double nectarPower = nectarController.run(nectarShooter.getVelocity()) * voltageComp;
+
+        pollenShooter.setPower(pollenPower);
+        nectarShooter.setPower(nectarPower);
+    }
+
+    public void runMotors() { //temp just because
         runMotors(1200,1200);
     }
 
@@ -161,11 +195,18 @@ public class TurretController {
         }
     }
 
+    public void calibrateEncoder() {
+        turretPos = turretEncoder.getCurrentPosition();
+        if (slipRingHall.getState()) {
+            zeroTicks = (turretPos - (encoderTPR/4)) % encoderTPR;
+        }
+    }
+
     /***
      * Sets the servo while also implementing caching and disabling pwm when speed = 0
      * @param value The speed the servo is set to
      */
-    private void setServo(int value) {
+    public void setServo(int value) {
         if (value == turretServoLastValue) {return;}
 
         if (value == 0) {
@@ -182,6 +223,27 @@ public class TurretController {
 
         turretServoLastValue = value;
     }
+
+
+    //get methods for testing
+
+    public boolean getHall() {
+        return slipRingHall.getState();
+    }
+
+    public int getEncoder() {
+        return turretEncoder.getCurrentPosition();
+    }
+
+    public int getZeroTicks() {
+        return zeroTicks;
+    }
+
+    public Pose getCalcPose() {
+        return poseCalculated;
+    }
+
+
 
 
 }
