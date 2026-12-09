@@ -23,7 +23,7 @@ public class Robot {
         PUSH_OTHER_BOT,
         SHOOT_AND_PUSH,
         WAIT_AND_SHOOT,
-        GAYATRI_AUTO
+        THREE_TIP
     }
 
     public static class Infoz {
