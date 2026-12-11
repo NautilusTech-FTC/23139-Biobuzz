@@ -30,6 +30,8 @@ import java.util.List;
 @Configurable
 @TeleOp
 public class MainTeleOp extends OpMode {
+    public Pose relocalize;
+
     private DriveTrain drive;
     private TurretController turret;
     private Flower flower;

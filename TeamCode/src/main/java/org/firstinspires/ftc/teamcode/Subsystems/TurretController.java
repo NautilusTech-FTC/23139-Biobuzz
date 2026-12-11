@@ -50,6 +50,7 @@ public class TurretController {
     public TurretController(HardwareMap hardwareMap) {
         initTOF();
         initSFV();
+        initControllers();
 
         turretServo = hardwareMap.get(ServoImplEx.class, "turretServo");
         turretEncoder = hardwareMap.get (DcMotorEx.class, "IntakeMotor"); //We will have the encoder connected to our a port of another motor.
@@ -76,6 +77,7 @@ public class TurretController {
     }
 
     private void initTOF() {
+        timeOfFlight = new LookupTable();
         timeOfFlight.put(1,1);
         //TODO: tune and put in values
     }
@@ -90,8 +92,8 @@ public class TurretController {
     }
 
     private void initControllers() {
-        pollenConsts = new PIDConstants(0,0,0,0,0);
-        nectarConsts = new PIDConstants(0,0,0,0,0);
+        pollenConsts = new PIDConstants(0,0,0,0.001,0.1);
+        nectarConsts = new PIDConstants(0,0,0,0.001,0.1);
 
         pollenController = new PIDFS(pollenConsts);
         nectarController = new PIDFS(nectarConsts);

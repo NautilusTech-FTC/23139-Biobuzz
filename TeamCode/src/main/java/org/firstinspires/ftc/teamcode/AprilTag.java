@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode;
 
 import android.util.Size;
 
+import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
@@ -18,6 +19,9 @@ import org.opencv.core.Mat;
 import java.util.List;
 
 public class AprilTag {
+    public boolean targetFound;
+    public double cameraX = 0, cameraY = 0, cameraYaw = 0;
+
     Position cameraPosition = new Position(DistanceUnit.MM,
             16.50000, 208.23815, 304.160, 0);
     YawPitchRollAngles cameraOrientation = new YawPitchRollAngles(AngleUnit.DEGREES,
@@ -96,6 +100,21 @@ public class AprilTag {
                 } else if (Robot.Infoz.alliance == Robot.alliances.RED_ALLIANCE) {
                     currentTip = hiveTip.AUDIENCE_SIDE_UP;
                 }
+            }
+        }
+    }
+
+    public void reLocalize () {
+        List<AprilTagDetection> currentDetections = aprilTag.getDetections();
+
+        for (AprilTagDetection detection : currentDetections) {
+            if (detection instanceof AprilTagClusterDetection) {
+                AprilTagClusterDetection tag = (AprilTagClusterDetection) detection;
+                cameraX = tag.robotPose.getPosition().x;
+                cameraY = tag.robotPose.getPosition().y;
+                cameraYaw = tag.robotPose.getOrientation().getYaw(AngleUnit.RADIANS);
+
+                targetFound = true;
             }
         }
     }
