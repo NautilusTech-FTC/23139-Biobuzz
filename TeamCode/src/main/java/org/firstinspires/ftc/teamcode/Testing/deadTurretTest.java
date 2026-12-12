@@ -55,6 +55,7 @@ public class deadTurretTest extends LinearOpMode {
             panels.addData("gamepad1.a", gamepad1.a);
 
             panels.update();
+            telemetry.update();
         }
     }
 }

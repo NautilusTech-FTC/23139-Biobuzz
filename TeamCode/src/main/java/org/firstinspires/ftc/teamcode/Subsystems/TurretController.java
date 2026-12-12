@@ -32,7 +32,7 @@ public class TurretController {
     private int turretPos;
 
 
-    private final int encoderTPR = 8192; //encoder ticks per revolution
+    private final int encoderTPR = 8192 * 3; //encoder ticks per revolution
     private final double encoderConst = (double) encoderTPR / (Math.PI * 2); //Used to convert angles into encoder ticks
 
     private Pose poseCalculated;
@@ -53,7 +53,7 @@ public class TurretController {
         initControllers();
 
         turretServo = hardwareMap.get(ServoImplEx.class, "turretServo");
-        turretEncoder = hardwareMap.get (DcMotorEx.class, "IntakeMotor"); //We will have the encoder connected to our a port of another motor.
+        turretEncoder = hardwareMap.get (DcMotorEx.class, "FrontLeft"); //We will have the encoder connected to our a port of another motor.
 
         turretServo.setPwmDisable();
 
@@ -199,8 +199,8 @@ public class TurretController {
 
     public void calibrateEncoder() {
         turretPos = turretEncoder.getCurrentPosition();
-        if (slipRingHall.getState()) {
-            zeroTicks = (turretPos - (encoderTPR/4)) % encoderTPR;
+        if (!slipRingHall.getState()) {
+            zeroTicks = ((turretPos) + (encoderTPR/2)) % encoderTPR;
         }
     }
 
@@ -230,7 +230,7 @@ public class TurretController {
     //get methods for testing
 
     public boolean getHall() {
-        return slipRingHall.getState();
+        return !slipRingHall.getState();
     }
 
     public int getEncoder() {

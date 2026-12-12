@@ -6,17 +6,18 @@
             <goBILDA5202SeriesMotor name="FrontRight" port="1" />
             <goBILDA5202SeriesMotor name="BackRight" port="2" />
             <goBILDA5202SeriesMotor name="BackLeft" port="3" />
-            <DigitalDevice name="pHall" port="0"/>
+            <Servo name="FlowerRamp" port="0" />
         </LynxModule>
         <LynxModule name="Control Hub" port="173">
             <goBILDA5202SeriesMotor name="IntakeMotor" port="0" />
             <goBILDA5202SeriesMotor name="TransferMotor" port="1" />
             <goBILDA5202SeriesMotor name="PollenMotor" port="2" />
             <goBILDA5202SeriesMotor name="NectarMotor" port="3" />
-            <Servo name="FlowerRamp" port="0" />
-            <Servo name="turretServo" port="1" />
-            <Servo name="PollenGate" port="2" />
-            <Servo name="NectarGate" port="3" />
+            <Servo name="turretServo" port="0" />
+            <Servo name="PollenGate" port="1" />
+            <Servo name="NectarGate" port="2" />
+            <DigitalDevice name="pHall" port="0"/>
+            <DigitalDevice name="nHall" port="2"/>
             <ControlHubImuBHI260AP name="imu" port="0" bus="0" />
             <goBILDAPinpoint name="pinpoint" port="0" bus="1" />
         </LynxModule>
