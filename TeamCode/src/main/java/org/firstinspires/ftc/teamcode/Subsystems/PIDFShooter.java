@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.Subsystems;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
+import com.qualcomm.robotcore.hardware.VoltageSensor;
 
 import org.firstinspires.ftc.teamcode.Subsystems.PID.PIDF;
 
@@ -16,11 +17,14 @@ public class PIDFShooter {
     private double closeGate;
     private double openGate;
 
+    VoltageSensor ctrlHubVoltage;
+
     public PIDFShooter(HardwareMap hardwareMap,
                    String shooter, String gate,
                    DcMotorEx.RunMode runMode,
                    DcMotorEx.Direction direction) {
         this.shooter = hardwareMap.get(DcMotorEx.class, shooter);
+        ctrlHubVoltage = hardwareMap.get(VoltageSensor.class, "Control Hub");
         this.shooter.setMode(runMode);
         this.shooter.setDirection(direction);
 
@@ -54,7 +58,7 @@ public class PIDFShooter {
         }
 
         if (shooterOn) {
-            shooter.setPower(pidf.runPIDF(getShooterVelocity()));
+            shooter.setPower((12*pidf.runPIDF(getShooterVelocity()) + 1.5)/ctrlHubVoltage.getVoltage());
         } else {
             shooter.setPower(0);
         }

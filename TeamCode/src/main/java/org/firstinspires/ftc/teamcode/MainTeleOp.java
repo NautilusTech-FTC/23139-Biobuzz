@@ -3,6 +3,8 @@ package org.firstinspires.ftc.teamcode;
 import com.bylazar.configurables.annotations.Configurable;
 import com.bylazar.field.FieldManager;
 import com.bylazar.field.PanelsField;
+import com.bylazar.telemetry.PanelsTelemetry;
+import com.bylazar.telemetry.TelemetryManager;
 import com.pedropathing.api.PoseFactory;
 import com.pedropathing.controllers.Controller;
 import com.pedropathing.drivetrain.DrivePowers;
@@ -68,6 +70,12 @@ public class MainTeleOp extends OpMode {
 
     private List<LynxModule> allHubs;
 
+    public static double pollenP = 0, pollenI = 0, PollenD = 0, PollenF = 0;
+    public static double nectarP = 0, nectarI = 0, nectarD = 0, nectarF = 0;
+
+    TelemetryManager panels = PanelsTelemetry.INSTANCE.getTelemetry();
+
+
     @Override
     public void init() {
         allHubs = hardwareMap.getAll(LynxModule.class);
@@ -84,20 +92,20 @@ public class MainTeleOp extends OpMode {
         intake = hardwareMap.get(DcMotor.class, "IntakeMotor");
         transfer = hardwareMap.get(DcMotor.class, "TransferMotor");
 
-        shooterP = new PIDFShooter(hardwareMap, "PollenMotor", "PollenGate", RUN_USING_ENCODER, REVERSE);
-        shooterN = new PIDFShooter(hardwareMap, "NectarMotor", "NectarGate", RUN_USING_ENCODER, REVERSE);
+        shooterP = new PIDFShooter(hardwareMap, "PollenMotor", "PollenGate", RUN_WITHOUT_ENCODER, REVERSE);
+        shooterN = new PIDFShooter(hardwareMap, "NectarMotor", "NectarGate", RUN_WITHOUT_ENCODER, REVERSE);
         flower = new Flower(hardwareMap, "FlowerRamp", Servo.Direction.REVERSE);
 
         //config shooters
         shooterP.setCloseGate(0.269);
         shooterP.setOpenGate(0.303);
-        shooterP.pidf.setPIDF(0.00122, 0, 0.00003, 0.0004225);
+        shooterP.pidf.setPIDF(pollenP, pollenI, PollenD, PollenF);
         shooterN.setCloseGate(0);
         shooterN.setOpenGate(0.02);
-        shooterN.pidf.setPIDF(0.0012, 0, 0, 0.0004225);
+        shooterN.pidf.setPIDF(nectarP, nectarI, nectarD, nectarF);
 
-        flower.setIntakeDown(0.6);
-        flower.setIntakeUp(0);
+        flower.setIntakeDown(1);
+        flower.setIntakeUp(0.02);
 
         //Fetch from robot data
         driveMode = Robot.Infoz.drive;
@@ -133,6 +141,9 @@ public class MainTeleOp extends OpMode {
         intake();
         transfer();
 
+        shooterP.pidf.setPIDF(pollenP, pollenI, PollenD, PollenF);
+        shooterN.pidf.setPIDF(nectarP, nectarI, nectarD, nectarF);
+
 
 
         shooterP.shoot(pollenOn, !pollenOn, pollenV);
@@ -143,6 +154,11 @@ public class MainTeleOp extends OpMode {
         flower.lift(flowerDeploy, flowerLift);
         telemetry.addData("Loop Time (ms)", loopTimer.milliseconds());
         loopTimer.reset();
+
+        panels.addData("pollenV", shooterP.getShooterVelocity());
+
+        panels.addData("nectarV", shooterN.getShooterVelocity());
+        panels.update();
     }
 
     private void ctrlVars() {
