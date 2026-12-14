@@ -9,10 +9,7 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
 public class PIDF {
     TelemetryManager panels = PanelsTelemetry.INSTANCE.getTelemetry();
 
-    private double p;
-    private double i;
-    private double d;
-    private double f;
+    private double p = 0, i = 0, d = 0, f = 0;
 
     private double error;
     private double lastError;
@@ -33,11 +30,26 @@ public class PIDF {
 
     ElapsedTime timer = new ElapsedTime();
 
-    public void setPIDF(double p, double i, double d, double f) {
+    public PIDF(double p, double i, double d, double f) {
+        setConstants(p,i,d,f);
+    }
+    public PIDF(PIDConstants constants) {
+        setConstants(constants);
+    }
+    public PIDF() {}
+
+    public void setConstants(double p, double i, double d, double f) {
         this.p = p;
         this.i = i;
         this.d = d;
         this.f = f;
+    }
+
+    public void setConstants(PIDConstants constants) {
+        this.p = constants.kP;
+        this.i = constants.kI;
+        this.d = constants.kD;
+        this.f = constants.kF;
     }
 
     public void setTarget(double target) {

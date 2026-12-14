@@ -41,10 +41,10 @@ public class IvySubsystems {
 
         shooterP.setCloseGate(0.269);
         shooterP.setOpenGate(0.303);
-        shooterP.pidf.setPIDF(0.00122, 0, 0.00003, 0.0004225);
+        shooterP.pidf.setConstants(0.00122, 0, 0.00003, 0.0004225);
         shooterN.setCloseGate(0);
         shooterN.setOpenGate(0.02);
-        shooterN.pidf.setPIDF(0.0012, 0, 0, 0.0004225);
+        shooterN.pidf.setConstants(0.0012, 0, 0, 0.0004225);
         flower.setIntakeDown(0.6);
         flower.setIntakeUp(0);
 
