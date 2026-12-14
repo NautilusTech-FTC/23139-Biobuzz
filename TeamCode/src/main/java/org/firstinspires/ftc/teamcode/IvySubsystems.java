@@ -39,12 +39,12 @@ public class IvySubsystems {
         shooterN = new PIDFShooter(hardwareMap, "NectarMotor", "NectarGate", RUN_USING_ENCODER, REVERSE);
         flower = new Flower(hardwareMap, "FlowerRamp", Servo.Direction.REVERSE);
 
-        shooterP.setCloseGate(0.269);
-        shooterP.setOpenGate(0.303);
-        shooterP.pidf.setPIDF(0.00122, 0, 0.00003, 0.0004225);
-        shooterN.setCloseGate(0);
-        shooterN.setOpenGate(0.02);
-        shooterN.pidf.setPIDF(0.0012, 0, 0, 0.0004225);
+        shooterP.setCloseGate(.22);
+        shooterP.setOpenGate(0.04);
+        shooterP.pidf.setPIDF(0.008, 0, 0, 0.00035);
+        shooterN.setCloseGate(.6746);
+        shooterN.setOpenGate(.42);
+        shooterN.pidf.setPIDF(0.005, 0, 0.0001, 0.000325);
         flower.setIntakeDown(0.6);
         flower.setIntakeUp(0);
 
@@ -91,7 +91,7 @@ public class IvySubsystems {
         //Pollen Shooter Commands
         pollenOn = Command.build()
                 .setExecute(() -> {
-                    shooterP.shoot(true, false, 900);
+                    shooterP.shoot(true, false, 1600);
                 });
         pollenShoot = Command.build()
                 .setStart(() -> {
@@ -100,7 +100,7 @@ public class IvySubsystems {
                 .setDone(() -> true);
         pollenOff = Command.build()
                 .setStart(() -> {
-                    shooterP.shoot(false, true, 900);
+                    shooterP.shoot(false, true, 1600);
                     shooterP.ctrlGate(false, true);
                 })
                 .setDone(() -> true);
@@ -108,18 +108,18 @@ public class IvySubsystems {
         //Nectar Shooter Commands
         nectarOn = Command.build()
                 .setExecute(() -> {
-                    shooterN.shoot(true, false, 1300);
+                    shooterN.shoot(true, false, 1600);
                     shooterN.ctrlGate(false, true);
                 });
         nectarShoot = Command.build()
                 .setStart(() -> {
-                    shooterN.shoot(false, false, 1300);
+                    shooterN.shoot(false, false, 1600);
                     shooterN.ctrlGate(true, false);
                 })
                 .setDone(() -> true);
         nectarOff = Command.build()
                 .setStart(() -> {
-                    shooterN.shoot(false, true, 1300);
+                    shooterN.shoot(false, true, 1600);
                     shooterN.ctrlGate(false, true);
                 })
                 .setDone(() -> true);

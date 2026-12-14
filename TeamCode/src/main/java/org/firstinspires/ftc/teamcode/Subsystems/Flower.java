@@ -13,23 +13,22 @@ public class Flower {
     public Flower(HardwareMap hardwareMap, String intake, Servo.Direction dir) {
         this.intake = hardwareMap.get(Servo.class, intake);
         this.intake.setDirection(dir);
-        this.intake.setPosition(0); //Temporary.
     }
 
     public void setIntakeDown(double downPos) {
-        intakeDown = downPos;
+        intakeDown = .25;
     }
 
     public void setIntakeUp(double upPos) {
-        intakeUp = upPos;
+        intakeUp = 1;
     }
 
     public void lift(boolean down, boolean up) {
 
         if (down && !up) {
-            intake.setPosition(intakeDown);
+            intake.setPosition(1);
         } else if (up && !down) {
-            intake.setPosition(intakeUp);
+            intake.setPosition(.25);
         }
     }
 }

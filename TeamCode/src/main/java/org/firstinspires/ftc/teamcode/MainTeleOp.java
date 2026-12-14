@@ -59,8 +59,8 @@ public class MainTeleOp extends OpMode {
     private boolean flowerLift;
 
 
-    public static double pollenV = 900;
-    public static double nectarV = 940;
+    public static double pollenV = 1600;
+    public static double nectarV = 1700;
 
     private double runTime;
 
@@ -70,8 +70,8 @@ public class MainTeleOp extends OpMode {
 
     private List<LynxModule> allHubs;
 
-    public static double pollenP = 0, pollenI = 0, PollenD = 0, PollenF = 0;
-    public static double nectarP = 0, nectarI = 0, nectarD = 0, nectarF = 0;
+    public static double pollenP = 0.008, pollenI = 0, PollenD = 0, PollenF = 0.00035;
+    public static double nectarP = 0.005, nectarI = 0, nectarD = 0.0001, nectarF = 0.000325;
 
     TelemetryManager panels = PanelsTelemetry.INSTANCE.getTelemetry();
 
@@ -94,18 +94,18 @@ public class MainTeleOp extends OpMode {
 
         shooterP = new PIDFShooter(hardwareMap, "PollenMotor", "PollenGate", RUN_WITHOUT_ENCODER, REVERSE);
         shooterN = new PIDFShooter(hardwareMap, "NectarMotor", "NectarGate", RUN_WITHOUT_ENCODER, REVERSE);
-        flower = new Flower(hardwareMap, "FlowerRamp", Servo.Direction.REVERSE);
+        flower = new Flower(hardwareMap, "FlowerRamp", Servo.Direction.FORWARD);
 
         //config shooters
-        shooterP.setCloseGate(0.269);
-        shooterP.setOpenGate(0.303);
+        shooterP.setCloseGate(.22);
+        shooterP.setOpenGate(0.04);
         shooterP.pidf.setPIDF(pollenP, pollenI, PollenD, PollenF);
-        shooterN.setCloseGate(0);
-        shooterN.setOpenGate(0.02);
+        shooterN.setCloseGate(.6746);
+        shooterN.setOpenGate(.42);
         shooterN.pidf.setPIDF(nectarP, nectarI, nectarD, nectarF);
 
         flower.setIntakeDown(1);
-        flower.setIntakeUp(0.02);
+        flower.setIntakeUp(.25);
 
         //Fetch from robot data
         driveMode = Robot.Infoz.drive;
@@ -203,7 +203,7 @@ public class MainTeleOp extends OpMode {
         if (intakeTrigger) {
             intake.setPower(1);
         } else if (outtakeTrigger) {
-            intake.setPower(-0.25);
+            intake.setPower(-0.5);
         } else {
             intake.setPower(0);
         }
