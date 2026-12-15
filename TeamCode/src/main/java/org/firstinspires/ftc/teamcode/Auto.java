@@ -214,52 +214,69 @@ public class Auto extends OpMode {
 
     public Command fourShoot() {
         return sequential(
-                follow(follower, shoot1()),
-                deadline (
+                parallel(
+                        follow(follower, shoot1()), // do i kneed it
                         spinUpWait,
                         ivy.pollenOn
                 ),
                 deadline (
                         shootPause,
+                        ivy.pollenOn,
                         ivy.pollenShoot,
                         ivy.transferOn
                 ),
-                follow(follower, flowerIntake1()),
-                //flower ramp stuff
-                follow(follower, shoot2()),
-                deadline (
-                        spinUpWait,
+                parallel (
+                        follow(follower, flowerIntake1()),
+                        ivy.pollenOff, // do i need pollen off like ever
+                        ivy.flowerDown
+                ),
+                parallel (
+                        follow(follower, shoot2()),
+                        ivy.flowerUp,
                         ivy.pollenOn
                 ),
                 deadline (
                         shootPause,
+                        ivy.pollenOn,
                         ivy.pollenShoot,
                         ivy.transferOn
                 ),
-                follow(follower, flowerIntake2()),
-                //flower ramp stuff
-                follow(follower, shoot3()),
-                deadline (
-                        spinUpWait,
-                        ivy.pollenOff
+                parallel (
+                        follow(follower, flowerIntake2()),
+                        ivy.pollenOff,
+                        ivy.flowerDown
+                ),
+                parallel (
+                        follow(follower, shoot3()),
+                        ivy.flowerUp,
+                        ivy.pollenOn
                 ),
                 deadline (
                         shootPause,
+                        ivy.pollenOn,
                         ivy.pollenShoot,
                         ivy.transferOn
                 ),
-                follow(follower, gardenIntake()),
-                follow(follower, shoot4()),
-                deadline (
-                        spinUpWait,
-                        ivy.pollenOff
+                parallel (
+                        follow(follower, gardenIntake()),
+                        ivy.pollenOn
+                ),
+                parallel (
+                        follow(follower, shoot4()),
+                        ivy.flowerUp,
+                        ivy.pollenOn
                 ),
                 deadline (
                         shootPause,
+                        ivy.pollenOn,
                         ivy.pollenShoot,
                         ivy.transferOn
                 ),
-                follow(follower, park())
+                parallel (
+                        follow(follower, park()),
+                        ivy.pollenOff,
+                        ivy.transferOff
+                )
         );
     }
 
