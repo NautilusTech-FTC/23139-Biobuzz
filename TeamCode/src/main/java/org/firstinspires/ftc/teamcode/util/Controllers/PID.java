@@ -5,13 +5,11 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 public class PID {
-    private DcMotor motor;
 
     private double p;
     private double i;
     private double d;
 
-    private double error;
     private double lastError;
 
     private double target;
@@ -20,21 +18,28 @@ public class PID {
     private double integral;
     private double integralLim;
 
-    private double derivative;
-
-    private double output;
-
     ElapsedTime timer = new ElapsedTime();
 
-    public PID(HardwareMap hardwareMap, String motor, DcMotor.RunMode runMode) {
-        this.motor = hardwareMap.get(DcMotor.class, motor);
-        this.motor.setMode(runMode);
+    public PID(double p, double i, double d) {
+        setConstants(p,i,d);
     }
 
-    public void setPID(double p, double i, double d) {
+    public PID(PIDConstants constants) {
+        setConstants(constants);
+    }
+
+    public PID() {}
+
+    public void setConstants(double p, double i, double d) {
         this.p = p;
         this.i = i;
         this.d = d;
+    }
+
+    public void setConstants(PIDConstants constants) {
+        this.p = constants.kP;
+        this.i = constants.kI;
+        this.d = constants.kD;
     }
 
     public void setTarget(double target) {
@@ -45,17 +50,9 @@ public class PID {
         integralLim = limit;
     }
 
-    public double getPosition() {
-        return(motor.getCurrentPosition());
-    }
-
-    public double getPower() {
-        return(motor.getPower());
-    }
-
-    public void runPID(double value) {
-        error = target - value;
-        derivative = (error - lastError) / timer.seconds();
+    public double run(double value) {
+        double error = target - value;
+        double derivative = (error - lastError) / timer.seconds();
         integral = integral + (error * timer.seconds());
 
         if (integral > integralLim) {
@@ -69,13 +66,14 @@ public class PID {
             integral = 0;
         }
 
-        output = (p * error) + (i * integral) + (d * derivative);
-        motor.setPower(output);
+        double output = (p * error) + (i * integral) + (d * derivative);
 
         lastError = error;
         lastTarget = target;
 
         timer.reset();
+
+        return output;
     }
 
 }

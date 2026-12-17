@@ -7,7 +7,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 
 public class PIDFS {
-    private double p, i, d, f, s;
+    private double p = 0, i = 0, d = 0, f = 0, s = 0;
 
     private double error;
     private double lastError;
@@ -22,10 +22,6 @@ public class PIDFS {
 
     private double output;
 
-    //Tuning:
-    double[] stepSizes = {1.0, 0.1, 0.01, 0.001, 0.0001, 0.00001, 0.000001};
-    int stepIndex = 3;
-
     ElapsedTime timer = new ElapsedTime();
 
     public PIDFS(double p, double i, double d, double f, double s) {
@@ -36,6 +32,8 @@ public class PIDFS {
         setConstants(constants);
 
     }
+
+    public PIDFS() {}
 
     public void setConstants(double p, double i, double d, double f, double s) {
         this.p = p;
