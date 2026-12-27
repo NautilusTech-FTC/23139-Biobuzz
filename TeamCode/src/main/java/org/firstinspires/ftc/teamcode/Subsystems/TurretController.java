@@ -21,7 +21,7 @@ public class TurretController {
     private LookupTable speedForVelN;
 
     private final ServoImplEx turretServo;
-    private int turretServoLastValue = 0;
+    private double turretServoLastValue = 0;
     public static int minimumServoDistance = 0;
 
     private final DcMotorEx turretEncoder;
@@ -34,6 +34,7 @@ public class TurretController {
 
     private final int encoderTPR = 8192 * 3; //encoder ticks per revolution
     private final double encoderConst = (double) encoderTPR / (Math.PI * 2); //Used to convert angles into encoder ticks
+    private boolean encoderCalibrated;
 
     private Pose poseCalculated;
 
@@ -201,27 +202,25 @@ public class TurretController {
         turretPos = turretEncoder.getCurrentPosition();
         if (!slipRingHall.getState()) {
             zeroTicks = ((turretPos) + (encoderTPR/2)) % encoderTPR;
+            encoderCalibrated = true;
         }
+    }
+
+    public boolean calibrationRoutine() {
+        encoderCalibrated = false;
+        setServo(.1);
+        calibrateEncoder();
+        return encoderCalibrated;
     }
 
     /***
      * Sets the servo while also implementing caching and disabling pwm when speed = 0
      * @param value The speed the servo is set to
      */
-    public void setServo(int value) {
+    public void setServo(double value) {
         if (value == turretServoLastValue) {return;}
 
-        if (value == 0) {
-            turretServo.setPwmDisable();
-            turretServoLastValue = 0;
-            return;
-        }
-
-        turretServo.setPosition(value == 1 ? 1.0 : 0.0);
-
-        if (turretServoLastValue == 0) {
-            turretServo.setPwmEnable();
-        }
+        turretServo.setPosition(value);
 
         turretServoLastValue = value;
     }
