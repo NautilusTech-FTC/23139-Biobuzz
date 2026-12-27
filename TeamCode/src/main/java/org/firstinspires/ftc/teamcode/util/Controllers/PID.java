@@ -16,7 +16,7 @@ public class PID {
     private double lastTarget;
 
     private double integral;
-    private double integralLim;
+    private double integralLim = 1;
 
     ElapsedTime timer = new ElapsedTime();
 

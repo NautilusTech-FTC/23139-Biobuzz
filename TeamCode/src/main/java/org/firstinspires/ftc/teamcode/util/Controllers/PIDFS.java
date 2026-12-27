@@ -16,7 +16,7 @@ public class PIDFS {
     private double lastTarget;
 
     private double integral;
-    private double integralLim;
+    private double integralLim = 1;
 
     private double derivative;
 

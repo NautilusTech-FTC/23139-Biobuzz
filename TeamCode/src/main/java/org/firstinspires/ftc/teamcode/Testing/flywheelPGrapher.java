@@ -68,7 +68,7 @@ public class flywheelPGrapher extends LinearOpMode {
             telemetry.addData("averageVelocity", averageVelocity);
 
             if (Math.abs(deltaVelocity) < 20 && bufferLoops < 0) {
-                bufferLoops = 20;
+                bufferLoops = 40;
             }
             if (Math.abs(deltaVelocity) > 0) {
                 bufferLoops = -1;
