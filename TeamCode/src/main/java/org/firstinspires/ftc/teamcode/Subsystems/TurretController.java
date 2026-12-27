@@ -1,5 +1,8 @@
 package org.firstinspires.ftc.teamcode.Subsystems;
 
+import com.bylazar.configurables.annotations.Configurable;
+import com.bylazar.telemetry.PanelsTelemetry;
+import com.bylazar.telemetry.TelemetryManager;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.pedropathing.math.Velocity;
@@ -11,10 +14,12 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.ServoImplEx;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
 
+import org.firstinspires.ftc.teamcode.util.Controllers.PID;
 import org.firstinspires.ftc.teamcode.util.Controllers.PIDConstants;
 import org.firstinspires.ftc.teamcode.util.Controllers.PIDFS;
 import org.firstinspires.ftc.teamcode.util.LookupTable;
 
+@Configurable
 public class TurretController {
     private LookupTable timeOfFlight;
     private LookupTable speedForVelP;
@@ -23,6 +28,7 @@ public class TurretController {
     private final ServoImplEx turretServo;
     private double turretServoLastValue = 0;
     public static int minimumServoDistance = 0;
+    private PID turretPID;
 
     private final DcMotorEx turretEncoder;
 
@@ -51,6 +57,9 @@ public class TurretController {
     private DigitalChannel slipRingHall;
 
     VoltageSensor ctrlHubVoltage;
+
+
+    public static double pp = 0, pi = 0, pd = 0;
 
     public TurretController(HardwareMap hardwareMap) {
         initTOF();
@@ -97,11 +106,17 @@ public class TurretController {
     }
 
     private void initControllers() {
-        pollenConsts = new PIDConstants(0,0,0,0.001,0.1);
+        pollenConsts = new PIDConstants(pp,pi,pd,0.00494177,-0.136332);
         nectarConsts = new PIDConstants(0,0,0,0.001,0.1);
 
         pollenController = new PIDFS(pollenConsts);
         nectarController = new PIDFS(nectarConsts);
+
+        turretPID = new PID(0,0,0);
+    }
+
+    public void updateConsts() {
+        pollenController.setConstants(pp,pi,pd,0.00494177,-0.136332);
     }
 
     /**
@@ -192,17 +207,24 @@ public class TurretController {
      * @param pollenTarget target velocity for pollen
      * @param nectarTarget target velocity for nectar
      */
+
+    TelemetryManager panels = PanelsTelemetry.INSTANCE.getTelemetry();
     public void runMotors(double pollenTarget, double nectarTarget) {
+        updateConsts();
         pollenController.setTarget(pollenTarget);
         nectarController.setTarget(nectarTarget);
 
-        double voltageComp = 12/ctrlHubVoltage.getVoltage();
+        double voltageComp = 1/ctrlHubVoltage.getVoltage();
 
         double pollenPower = pollenController.run(pollenShooter.getVelocity()) * voltageComp;
         double nectarPower = nectarController.run(nectarShooter.getVelocity()) * voltageComp;
 
         pollenShooter.setPower(pollenPower);
         nectarShooter.setPower(nectarPower);
+
+        panels.addData("pollenPower", pollenPower*100);
+        panels.addData("pollenVel", pollenShooter.getVelocity());
+        panels.update();
     }
 
     public void runMotors() { //temp just because
@@ -218,13 +240,9 @@ public class TurretController {
 
         int targetTicks = (zeroTicks + (int)Math.round(targetAngle * encoderConst)) % encoderTPR;
 
-        int deltaTicks = targetTicks - turretPos;
+        turretPID.setTarget(targetTicks);
 
-        if (Math.abs(deltaTicks) >= minimumServoDistance) {
-            setServo(deltaTicks > 0 ? 1 : -1);
-        } else {
-            setServo(0);
-        }
+        setServo(turretPID.run(turretPos));
     }
 
     public void calibrateEncoder() {
