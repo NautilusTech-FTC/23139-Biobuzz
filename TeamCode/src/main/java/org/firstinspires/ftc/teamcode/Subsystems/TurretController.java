@@ -37,6 +37,10 @@ public class TurretController {
     private boolean encoderCalibrated;
 
     private Pose poseCalculated;
+    private Pose pollenPose;
+    private Pose nectarPose;
+    private double pollenDistanceTarget;
+    private double nectarDistanceTarget;
 
     private PIDConstants pollenConsts, nectarConsts;
     private PIDFS pollenController, nectarController;
@@ -116,6 +120,9 @@ public class TurretController {
         );
 
         poseCalculated = currentPose.plus(futurePoseChange);
+
+        pollenPose = poseCalculated.plus(new Pose(-3.93701*Math.cos(poseCalculated.heading()), -3.93701*Math.sin(poseCalculated.heading())));
+        nectarPose = poseCalculated.plus(new Pose(4.40945*Math.cos(poseCalculated.heading()), 4.40945*Math.sin(poseCalculated.heading())));
     }
 
     /**
@@ -125,6 +132,8 @@ public class TurretController {
      */
     public void setBotPose(Pose pose) {
         poseCalculated = pose;
+        pollenPose = poseCalculated.plus(new Pose(-3.93701*Math.cos(poseCalculated.heading()), -3.93701*Math.sin(poseCalculated.heading())));
+        nectarPose = poseCalculated.plus(new Pose(4.40945*Math.cos(poseCalculated.heading()), 4.40945*Math.sin(poseCalculated.heading())));
     }
 
     /**
@@ -138,16 +147,33 @@ public class TurretController {
     }
 
     /**
+     * Aims a specific turret to a specified pose.
+     * @param targetPose the pose you are aiming at
+     * @param bias the shooter you are biasing. 0 for pollen, and 1 for nectar
+     */
+    public void aimToPose(Pose targetPose, int bias) {
+        double targetAngle;
+
+        if (bias == 0) {
+            targetAngle = Math.atan2(targetPose.y() - pollenPose.y(), targetPose.x() - pollenPose.x()) - pollenPose.heading();
+
+        } else {
+            targetAngle = Math.atan2(targetPose.y() - nectarPose.y(), targetPose.x() - nectarPose.x()) - nectarPose.heading();
+        }
+
+        turretToAngle(targetAngle);
+    }
+
+    /**
      * This sets the speed of the motors based on the distance from the target
      * @param targetPose the pose you are aiming at
      */
     public void runMotorsAdaptive(Pose targetPose) {
-        Pose pollenPose = poseCalculated.plus(new Pose(-3.93701*Math.cos(poseCalculated.heading()), -3.93701*Math.sin(poseCalculated.heading())));
-        Pose nectarPose = poseCalculated.plus(new Pose(4.40945*Math.cos(poseCalculated.heading()), 4.40945*Math.sin(poseCalculated.heading())));
-        double pollenDistance = Math.sqrt(((targetPose.y() - pollenPose.y())*(targetPose.y() - pollenPose.y())) + ((targetPose.x() - pollenPose.x())*(targetPose.x() - pollenPose.x())));
-        double pollenSpeed = speedForVelP.getNearest(pollenDistance);
-        double nectarDistance = Math.sqrt(((targetPose.y() - nectarPose.y())*(targetPose.y() - pollenPose.y())) + ((targetPose.x() - pollenPose.x())*(targetPose.x() - pollenPose.x())));
-        double nectarSpeed = speedForVelN.getNearest(nectarDistance);
+        pollenDistanceTarget = Math.sqrt(((targetPose.y() - pollenPose.y())*(targetPose.y() - pollenPose.y())) + ((targetPose.x() - pollenPose.x())*(targetPose.x() - pollenPose.x())));
+        double pollenSpeed = speedForVelP.getNearest(pollenDistanceTarget);
+
+        nectarDistanceTarget = Math.sqrt(((targetPose.y() - nectarPose.y())*(targetPose.y() - pollenPose.y())) + ((targetPose.x() - pollenPose.x())*(targetPose.x() - pollenPose.x())));
+        double nectarSpeed = speedForVelN.getNearest(nectarDistanceTarget);
 
         pollenController.setTarget(pollenSpeed);
         nectarController.setTarget(nectarSpeed);
@@ -183,8 +209,11 @@ public class TurretController {
         runMotors(1200,1200);
     }
 
-
-    private void turretToAngle(double targetAngle) {
+    /**
+     * Moves the turret to a specified angle
+     * @param targetAngle The specified angle in question
+     */
+    public void turretToAngle(double targetAngle) {
         turretPos = turretEncoder.getCurrentPosition();
 
         int targetTicks = (zeroTicks + (int)Math.round(targetAngle * encoderConst)) % encoderTPR;
