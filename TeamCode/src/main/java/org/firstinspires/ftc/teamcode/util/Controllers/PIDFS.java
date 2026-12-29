@@ -75,7 +75,8 @@ public class PIDFS {
             integral = 0;
         }
 
-        output = (p * error) + (i * integral) + (d * derivative) + (f * target) + s;
+        output = (p * error) + (i * integral) + (d * derivative) + (f * target);
+        output += s * Math.signum(output);
 
         lastError = error;
         lastTarget = target;
