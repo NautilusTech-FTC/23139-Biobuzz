@@ -3,6 +3,8 @@ package org.firstinspires.ftc.teamcode;
 import com.bylazar.configurables.annotations.Configurable;
 import com.bylazar.field.FieldManager;
 import com.bylazar.field.PanelsField;
+import com.bylazar.telemetry.PanelsTelemetry;
+import com.bylazar.telemetry.TelemetryManager;
 import com.pedropathing.api.PoseFactory;
 import com.pedropathing.controllers.Controller;
 import com.pedropathing.drivetrain.DrivePowers;
@@ -62,6 +64,7 @@ public class MainTeleOp extends OpMode {
     private FieldManager field = PanelsField.INSTANCE.getField();
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
+
     private List<LynxModule> allHubs;
 
     @Override
@@ -120,7 +123,7 @@ public class MainTeleOp extends OpMode {
 
         turret.projectPose(follower);
         turret.aimToPose(new Pose(0,0)); //TODO: make this not 0, 0 maybe? idk
-        turret.runMotors(1000,1000); //TODO: adjust temporary velocity constants
+        turret.runMotors(pollenOn ? 1500 : 0,nectarOn ? 1500 : 0); //TODO: adjust temporary velocity constants
 
         flower.lift(flowerDeploy, flowerLift);
         telemetry.addData("Loop Time (ms)", loopTimer.milliseconds());
@@ -167,7 +170,7 @@ public class MainTeleOp extends OpMode {
 
     private void intake() { //intake function
         if (intakeTrigger) {
-            intake.setPower(1);
+            intake.setPower(0.7);
         } else if (outtakeTrigger) {
             intake.setPower(-0.25);
         } else {

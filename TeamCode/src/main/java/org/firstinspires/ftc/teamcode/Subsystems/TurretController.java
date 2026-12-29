@@ -6,6 +6,7 @@ import com.bylazar.telemetry.TelemetryManager;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.pedropathing.math.Velocity;
+import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
@@ -25,7 +26,7 @@ public class TurretController {
     private LookupTable speedForVelP;
     private LookupTable speedForVelN;
 
-    private final ServoImplEx turretServo;
+    private final CRServo turretServo;
     private double turretServoLastValue = 0;
     public static int minimumServoDistance = 0;
     private PID turretPID;
@@ -66,10 +67,8 @@ public class TurretController {
         initSFV();
         initControllers();
 
-        turretServo = hardwareMap.get(ServoImplEx.class, "turretServo");
+        turretServo = hardwareMap.get(CRServo.class, "turretServo");
         turretEncoder = hardwareMap.get (DcMotorEx.class, "FrontLeft"); //We will have the encoder connected to our a port of another motor.
-
-        turretServo.setPwmDisable();
 
 
         pollenShooter = hardwareMap.get(DcMotorEx.class, "PollenMotor");
@@ -267,7 +266,7 @@ public class TurretController {
     public void setServo(double value) {
         if (value == turretServoLastValue) {return;}
 
-        turretServo.setPosition(value);
+        turretServo.setPower(value);
 
         turretServoLastValue = value;
     }
