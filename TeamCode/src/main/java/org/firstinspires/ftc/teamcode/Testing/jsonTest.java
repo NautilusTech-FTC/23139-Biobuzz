@@ -16,6 +16,7 @@ import java.util.Map;
 import com.fasterxml.jackson.jr.ob.JSON;
 
 @TeleOp
+@Disabled
 public class jsonTest extends LinearOpMode {
     @Override
     public void runOpMode() {

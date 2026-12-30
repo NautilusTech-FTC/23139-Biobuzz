@@ -6,39 +6,44 @@ import com.bylazar.telemetry.TelemetryManager;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.CRServo;
+import com.qualcomm.robotcore.hardware.CRServoImplEx;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.PwmControl;
+import com.qualcomm.robotcore.util.ElapsedTime;
 
 @TeleOp
 @Configurable
 public class TurretRampTest extends LinearOpMode {
     TelemetryManager panels = PanelsTelemetry.INSTANCE.getTelemetry();
-    public static double inc = 0.001;
-    public static double devisor = 1; //The idea is to use multiples of 10 to get the velocity in a range where we can compare it with power
+
+
+    public static double power = 0.8;
+
+    ElapsedTime timer = new ElapsedTime();
+
+    int lastPos = 0;
+
 
     @Override
     public void runOpMode() throws InterruptedException {
-        CRServo turret = hardwareMap.get(CRServo.class, "turretServo");
+        CRServoImplEx turret = hardwareMap.get(CRServoImplEx.class, "turretServo");
         DcMotorEx turretEnc = hardwareMap.get(DcMotorEx.class, "FrontLeft");
+        turret.setPwmRange(new PwmControl.PwmRange(1050, 1950));
+
 
 
         waitForStart();
-        double power = 0;
-        while (power < 1) {
-            turret.setPower(power);
-
-            panels.addData("power", power);
-            panels.addData("vel", turretEnc.getVelocity()/devisor);
-            panels.update();
-
-            power += inc;
-
-        }
 
         while (opModeIsActive()) {
-            panels.addData("power", power);
-            panels.addData("vel", turretEnc.getVelocity()/devisor);
+            turret.setPower(power);
+            panels.addData("vel", ((-turretEnc.getCurrentPosition() - lastPos) / timer.seconds()) / 24576.0);
+            panels.addData("pos", (-turretEnc.getCurrentPosition() / 24576.0) % 1);
+
             panels.update();
+
+            timer.reset();
+            lastPos = turretEnc.getCurrentPosition();
         }
     }
 }

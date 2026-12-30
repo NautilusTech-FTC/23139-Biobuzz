@@ -7,14 +7,16 @@ import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.pedropathing.math.Velocity;
 import com.qualcomm.robotcore.hardware.CRServo;
+import com.qualcomm.robotcore.hardware.CRServoImplEx;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.DigitalChannel;
 import com.qualcomm.robotcore.hardware.HardwareMap;
-import com.qualcomm.robotcore.hardware.ServoImplEx;
+import com.qualcomm.robotcore.hardware.PwmControl;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
 
+import org.firstinspires.ftc.teamcode.util.Controllers.DualPD;
 import org.firstinspires.ftc.teamcode.util.Controllers.PID;
 import org.firstinspires.ftc.teamcode.util.Controllers.PIDConstants;
 import org.firstinspires.ftc.teamcode.util.Controllers.PIDFS;
@@ -26,14 +28,15 @@ public class TurretController {
     private LookupTable speedForVelP;
     private LookupTable speedForVelN;
 
-    private final CRServo turretServo;
+    private final CRServoImplEx turretServo;
     private double turretServoLastValue = 0;
     public static int minimumServoDistance = 0;
-    private PID turretPID;
+    private PID turretController;
 
     private final DcMotorEx turretEncoder;
 
     public static double predictTime = 1;
+    public static double headingPredict = 1;
 
     private int zeroTicks = 0;
     private int turretPos;
@@ -62,13 +65,18 @@ public class TurretController {
 
     public static double pp = 0, pi = 0, pd = 0;
 
+    public static double turretKS = 0.305;
+    public static int turretMinimumTicks = 148;
+
     public TurretController(HardwareMap hardwareMap) {
         initTOF();
         initSFV();
         initControllers();
 
-        turretServo = hardwareMap.get(CRServo.class, "turretServo");
+        turretServo = hardwareMap.get(CRServoImplEx.class, "turretServo");
         turretEncoder = hardwareMap.get (DcMotorEx.class, "FrontLeft"); //We will have the encoder connected to our a port of another motor.
+        turretServo.setDirection(DcMotorSimple.Direction.REVERSE);
+        turretServo.setPwmRange(new PwmControl.PwmRange(1050, 1950));
 
 
         pollenShooter = hardwareMap.get(DcMotorEx.class, "PollenMotor");
@@ -111,7 +119,7 @@ public class TurretController {
         pollenController = new PIDFS(pollenConsts);
         nectarController = new PIDFS(nectarConsts);
 
-        turretPID = new PID(0,0,0);
+        turretController = new PID(2.4/24576,0,0.075/24576);
     }
 
     public void updateConsts() {
@@ -130,7 +138,7 @@ public class TurretController {
         Pose futurePoseChange = new Pose(
                 robotVelocity.vx * predictTime,
                 robotVelocity.vy * predictTime,
-                robotVelocity.omega * predictTime
+                robotVelocity.omega * (-0.0130386*Math.abs(robotVelocity.omega)-0.0684463)
         );
 
         poseCalculated = currentPose.plus(futurePoseChange);
@@ -234,18 +242,37 @@ public class TurretController {
      * Moves the turret to a specified angle
      * @param targetAngle The specified angle in question
      */
+    double targetTicks;
     public void turretToAngle(double targetAngle) {
-        turretPos = turretEncoder.getCurrentPosition();
+        targetAngle = targetAngle % (Math.PI * 2);
+        targetAngle += targetAngle < 0 ? Math.PI * 2 : 0;
 
-        int targetTicks = (zeroTicks + (int)Math.round(targetAngle * encoderConst)) % encoderTPR;
+        turretPos = ((-turretEncoder.getCurrentPosition() % encoderTPR) + encoderTPR) % encoderTPR;
 
-        turretPID.setTarget(targetTicks);
+        targetTicks = (zeroTicks + Math.round(targetAngle * encoderConst)) % encoderTPR;
 
-        setServo(turretPID.run(turretPos));
+        if (Math.abs(targetTicks-turretPos) > Math.abs((targetTicks + encoderTPR) - turretPos)) {
+            targetTicks += encoderTPR;
+        }
+        if (Math.abs(targetTicks - turretPos) > Math.abs((targetTicks - encoderTPR) - turretPos)) {
+            targetTicks -= encoderTPR;
+        }
+
+        turretController.setTarget(targetTicks);
+
+        double turretValue = turretController.run(turretPos);
+
+        if (turretMinimumTicks < Math.abs(targetTicks - turretPos)) {
+            turretValue = turretValue + Math.signum(turretValue) * turretKS;
+        } else {
+            turretValue = 0;
+        }
+
+        setServo(turretValue);
     }
 
     public void calibrateEncoder() {
-        turretPos = turretEncoder.getCurrentPosition();
+        turretPos = -turretEncoder.getCurrentPosition();
         if (!slipRingHall.getState()) {
             zeroTicks = ((turretPos) + (encoderTPR/2)) % encoderTPR;
             encoderCalibrated = true;
@@ -254,7 +281,7 @@ public class TurretController {
 
     public boolean calibrationRoutine() {
         encoderCalibrated = false;
-        setServo(.1);
+        setServo(turretKS + 0.05);
         calibrateEncoder();
         return encoderCalibrated;
     }
@@ -279,7 +306,7 @@ public class TurretController {
     }
 
     public int getEncoder() {
-        return turretEncoder.getCurrentPosition();
+        return -turretEncoder.getCurrentPosition();
     }
 
     public int getZeroTicks() {
@@ -288,6 +315,14 @@ public class TurretController {
 
     public Pose getCalcPose() {
         return poseCalculated;
+    }
+
+    public double turretServoLastValue() {
+        return turretServoLastValue;
+    }
+
+    public double targetTicks() {
+        return targetTicks;
     }
 
 

@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.Testing;
 import com.bylazar.telemetry.PanelsTelemetry;
 import com.bylazar.telemetry.TelemetryManager;
 import com.qualcomm.hardware.lynx.LynxModule;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -18,6 +19,8 @@ public class deadTurretTest extends LinearOpMode {
     private List<LynxModule> allHubs;
 
     TelemetryManager panels = PanelsTelemetry.INSTANCE.getTelemetry();
+    boolean calibrated = true;
+
 
     @Override
     public void runOpMode() throws InterruptedException {
@@ -37,11 +40,9 @@ public class deadTurretTest extends LinearOpMode {
             }
 
             //turret.calibrateEncoder();
-            telemetry.addData("ticks", turret.getEncoder());
-            telemetry.addData("zero", turret.getZeroTicks());
-            telemetry.addData("hall", turret.getHall());
 
-            turret.setServo(gamepad1.a ? 1 : 0);
+
+            //turret.setServo(gamepad1.a ? 1 : 0);
 
             if (gamepad1.b) {
                 turret.runMotors(800, 0);
@@ -49,8 +50,23 @@ public class deadTurretTest extends LinearOpMode {
                 turret.runMotors(0, 0);
             }
 
+            telemetry.addData("ticks", turret.getEncoder());
+            telemetry.addData("zero", turret.getZeroTicks());
+            telemetry.addData("hall", turret.getHall());
+
             if (gamepad1.a) {
-                turret.calibrationRoutine();
+                calibrated = false;
+            }
+
+            if (!calibrated) {
+                if (turret.calibrationRoutine()) {
+                    calibrated = true;
+
+                    turret.setServo(0);
+                }
+            }
+            if (gamepad1.b) {
+                turret.turretToAngle(0);
             }
 
             panels.addData("ticks", turret.getEncoder());
