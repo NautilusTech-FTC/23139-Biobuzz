@@ -36,7 +36,7 @@ public class deadTurretTest extends LinearOpMode {
                 hub.clearBulkCache();
             }
 
-            turret.calibrateEncoder();
+            //turret.calibrateEncoder();
             telemetry.addData("ticks", turret.getEncoder());
             telemetry.addData("zero", turret.getZeroTicks());
             telemetry.addData("hall", turret.getHall());
@@ -47,6 +47,10 @@ public class deadTurretTest extends LinearOpMode {
                 turret.runMotors(800, 0);
             } else {
                 turret.runMotors(0, 0);
+            }
+
+            if (gamepad1.a) {
+                turret.calibrationRoutine();
             }
 
             panels.addData("ticks", turret.getEncoder());

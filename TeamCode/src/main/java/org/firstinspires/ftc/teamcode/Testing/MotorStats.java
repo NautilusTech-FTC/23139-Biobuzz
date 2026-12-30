@@ -42,7 +42,7 @@ public class MotorStats extends OpMode {
             motor.setDirection(DcMotorSimple.Direction.REVERSE);
         }
 
-        runShooterAtVolts(0.0061924*speed+2.14698);
+        runShooterAtVolts((0.00494177*speed)-0.136332);
 
 
 
