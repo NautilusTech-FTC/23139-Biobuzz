@@ -33,14 +33,14 @@ import java.util.List;
 @Configurable
 @TeleOp
 public class MainTeleOp extends OpMode {
-    public Pose relocalize;
-
     private DriveTrain drive;
     private TurretController turret;
     private Flower flower;
 
     private DcMotor intake;
     private DcMotor transfer;
+
+    private Servo pollenGate, nectarGate;
 
     private AprilTag aprilTag = new AprilTag();
     private Follower follower;
@@ -52,7 +52,7 @@ public class MainTeleOp extends OpMode {
     private double transInTrigger, transOutTrigger;
     private PIDFS transferController = new PIDFS(0,0,0,0,0);
 
-    private boolean pollenToggle, pollenOn, nectarToggle,  nectarOn, pollenOpen, pollenClose, nectarOpen, nectarClose, relocalizeButton;
+    private boolean pollenToggle, pollenOn, nectarToggle,  nectarOn, pollenOpen, nectarOpen, relocalizeButton;
     private boolean alignButton;
     private double pollenCooldown, nectarCooldown;
 
@@ -66,6 +66,8 @@ public class MainTeleOp extends OpMode {
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
     private List<LynxModule> allHubs;
+
+    public static double pollenOpenPos = .5, pollenClosePos = .5, nectarOpenPos = .5, nectarClosePos = .5;
 
     @Override
     public void init() {
@@ -82,6 +84,9 @@ public class MainTeleOp extends OpMode {
 
         intake = hardwareMap.get(DcMotor.class, "IntakeMotor");
         transfer = hardwareMap.get(DcMotor.class, "TransferMotor");
+
+        pollenGate = hardwareMap.get(Servo.class, "PollenGate");
+        nectarGate = hardwareMap.get(Servo.class, "NectarGate");
 
         turret = new TurretController(hardwareMap);
 
@@ -107,7 +112,7 @@ public class MainTeleOp extends OpMode {
 
     @Override
     public void loop() {
-        for (LynxModule hub : allHubs) {
+        for (LynxModule hub : allHubs) { // if this doesn't run, we're kinda screwed as all sensor inputs gets disabled! just a fun scenario. You totally shouldn't worry
             hub.clearBulkCache();
         }
 
@@ -127,7 +132,7 @@ public class MainTeleOp extends OpMode {
         loopTimer.reset();
     }
 
-    private void ctrlVars() {
+    private void ctrlVars() { //This class allows you to easily change controls :O the drivers won't be happy if you change too much though
         strafeY = gamepad1.left_stick_y;
         strafeX = gamepad1.left_stick_x;
         pivotBot = gamepad1.right_stick_x;
@@ -154,7 +159,7 @@ public class MainTeleOp extends OpMode {
 
             pollenOn = !pollenOn; //Toggle pollen
 
-            nectarOn = !pollenOn && nectarOn; //Turn nectar off if pollen is on
+            //nectarOn = !pollenOn && nectarOn; //Turn nectar off if pollen is on
         }
 
         if (nectarToggle & (nectarCooldown < runTime)) {
@@ -162,7 +167,7 @@ public class MainTeleOp extends OpMode {
 
             nectarOn = !nectarOn;
 
-            pollenOn = !nectarOn && pollenOn; //Turn pollen off if nectar is on
+            //pollenOn = !nectarOn && pollenOn; //Turn pollen off if nectar is on
         }
 
         if (relocalizeButton) {
@@ -187,7 +192,7 @@ public class MainTeleOp extends OpMode {
         }
     }
 
-    private void intake() { //intake function
+    private void intake() { //intake function. This is very complicated. please dm me on discord if you need help understanding. My username is "hnagd"
         if (intakeTrigger) {
             intake.setPower(0.7);
         } else if (outtakeTrigger) {
@@ -198,7 +203,19 @@ public class MainTeleOp extends OpMode {
     }
 
     private void transfer() { //transfer function
-        transfer.setPower(transInTrigger-transOutTrigger);
+        transfer.setPower(transInTrigger-transOutTrigger); //TODO: pidfs for transfer for consistent velocity
+
+        if (pollenOpen) {
+            pollenGate.setPosition(pollenOpenPos);
+        } else {
+            pollenGate.setPosition(pollenClosePos);
+        }
+
+        if (nectarOpen) {
+            nectarGate.setPosition(nectarOpenPos);
+        } else {
+            nectarGate.setPosition(nectarClosePos);
+        }
     }
 
 
@@ -213,7 +230,7 @@ public class MainTeleOp extends OpMode {
                 powers = new DrivePowers(-strafeY, -strafeX, -pivotBot);
                 break;
 
-            case PEDRO_FIELD_CENTRIC:
+            case PEDRO_FIELD_CENTRIC: //For the reccord, we have this, I'm the one who programmed it, but I still won't let the drivers use it :D
                 powers = ManualDrive.fieldCentric(
                         -strafeY, -strafeX, -pivotBot,
                         follower.pose().heading());
@@ -247,7 +264,7 @@ public class MainTeleOp extends OpMode {
     }
 
     @Override
-    public void stop () {
+    public void stop () { //saving positions is important.
         if (Robot.Infoz.alliance == Robot.alliances.BLUE_ALLIANCE) { //Invert pose if blue
             Robot.Infoz.autoEndPose = poseFactory.of(141.5,141.5, 180).minus(follower.pose());
         } else {
