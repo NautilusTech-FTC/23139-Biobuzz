@@ -24,6 +24,7 @@ import org.firstinspires.ftc.teamcode.Subsystems.DriveTrain;
 import org.firstinspires.ftc.teamcode.Subsystems.Flower;
 import org.firstinspires.ftc.teamcode.Subsystems.TurretController;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
+import org.firstinspires.ftc.teamcode.util.Controllers.PIDFS;
 
 import java.util.List;
 
@@ -42,14 +43,14 @@ public class MainTeleOp extends OpMode {
     private AprilTag aprilTag = new AprilTag();
     private Follower follower;
 
-
     private double strafeY, strafeX, pivotBot;
 
     private double brakeTrigger;
     private boolean intakeTrigger, outtakeTrigger;
     private double transInTrigger, transOutTrigger;
+    private PIDFS transferController = new PIDFS(0,0,0,0,0);
 
-    private boolean pollenToggle, pollenOn, nectarToggle,  nectarOn, pollenOpen, pollenClose, nectarOpen, nectarClose;
+    private boolean pollenToggle, pollenOn, nectarToggle,  nectarOn, pollenOpen, pollenClose, nectarOpen, nectarClose, relocalizeButton;
     private boolean alignButton;
     private double pollenCooldown, nectarCooldown;
 
@@ -98,9 +99,6 @@ public class MainTeleOp extends OpMode {
         field.setStyle("red", "blue", 2.0);
 
         aprilTag.init(hardwareMap);
-
-
-
     }
 
     ElapsedTime loopTimer = new ElapsedTime(); //loop time calc
@@ -143,6 +141,7 @@ public class MainTeleOp extends OpMode {
         flowerDeploy = gamepad1.dpad_down;
         flowerLift = gamepad1.dpad_up;
         alignButton = gamepad1.a;
+        relocalizeButton = gamepad1.options;
 
         runTime = getRuntime();
     }
@@ -163,11 +162,32 @@ public class MainTeleOp extends OpMode {
 
             pollenOn = !nectarOn && pollenOn; //Turn pollen off if nectar is on
         }
+
+        if (relocalizeButton) {
+            if (Robot.Infoz.alliance == Robot.alliances.RED_ALLIANCE) {
+                follower.setPose(
+                        new Pose(
+                                8.0787402 /*205.2mm pulled from cad*/,
+                                133.794685039 /*141.5in minus 195.715mm pulled from cad*/,
+                                0 /*Facing right on coords*/
+                        )
+                );
+            } else {
+                follower.setPose(
+                        new Pose(
+                                133.4212598 /*141.5in minus 205.2mm pulled from cad*/, //thank goodness google's calculator can detect the word "minus" because I would be screwed if I had to type a hyphen
+                                7.705314961 /*195.715mm pulled from cad*/,
+                                Math.PI /*Facing left on coords*/
+                        )
+                );
+
+            }
+        }
     }
 
     private void intake() { //intake function
         if (intakeTrigger) {
-            intake.setPower(1);
+            intake.setPower(.8);
         } else if (outtakeTrigger) {
             intake.setPower(-0.25);
         } else {
@@ -176,7 +196,7 @@ public class MainTeleOp extends OpMode {
     }
 
     private void transfer() { //transfer function
-        transfer.setPower(intakeTrigger ? 1 : transInTrigger-transOutTrigger);
+        transfer.setPower(transInTrigger-transOutTrigger);
     }
 
 
