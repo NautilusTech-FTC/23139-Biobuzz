@@ -35,7 +35,7 @@ public class TurretController {
 
     private final DcMotorEx turretEncoder;
 
-    public static double predictTime = 1;
+    public static double predictTime = .5;
     public static double headingPredict = 1;
 
     private int zeroTicks = 0;
@@ -128,6 +128,7 @@ public class TurretController {
     }
 
     /**
+     * This method projects the robot's pose into the future, allowing for better aim while moving
      * This method is one of two that will set the poseCalculated, allowing the other methods to work off of it
      * @param follower Pedro follower
      */
@@ -137,15 +138,15 @@ public class TurretController {
         Velocity robotVelocity = follower.velocity();
 
         Pose futurePoseChange = new Pose(
-                robotVelocity.vx * predictTime,
+                robotVelocity.vx * predictTime, //predictTime is currently arbitrary. In the future we will make it based off distance from hive
                 robotVelocity.vy * predictTime,
-                robotVelocity.omega * (-0.0130386*Math.abs(robotVelocity.omega)-0.0684463)
+                robotVelocity.omega * (-0.0130386*Math.abs(robotVelocity.omega)-0.0684463) //We got this formula using data and regression. Best not to touch until retuning
         );
 
-        poseCalculated = currentPose.plus(futurePoseChange);
-
-        pollenPose = poseCalculated.plus(new Pose(-3.93701*Math.cos(poseCalculated.heading()), -3.93701*Math.sin(poseCalculated.heading())));
-        nectarPose = poseCalculated.plus(new Pose(4.40945*Math.cos(poseCalculated.heading()), 4.40945*Math.sin(poseCalculated.heading())));
+        //Setting of variables for use in other methods
+        poseCalculated = currentPose.plus(futurePoseChange); //add the change in pose
+        pollenPose = poseCalculated.plus(new Pose(-3.93701*Math.cos(poseCalculated.heading()), -3.93701*Math.sin(poseCalculated.heading()))); //Calculate the projected position of the pollen shooter
+        nectarPose = poseCalculated.plus(new Pose(4.40945*Math.cos(poseCalculated.heading()), 4.40945*Math.sin(poseCalculated.heading()))); //Calculate the projected position of the nectar shooter
     }
 
     /**
@@ -154,13 +155,15 @@ public class TurretController {
      * @param pose pose to set the robot to
      */
     public void setBotPose(Pose pose) {
+        //Setting of variables for use in other methods
         poseCalculated = pose;
-        pollenPose = poseCalculated.plus(new Pose(-3.93701*Math.cos(poseCalculated.heading()), -3.93701*Math.sin(poseCalculated.heading())));
-        nectarPose = poseCalculated.plus(new Pose(4.40945*Math.cos(poseCalculated.heading()), 4.40945*Math.sin(poseCalculated.heading())));
+        pollenPose = poseCalculated.plus(new Pose(-3.93701*Math.cos(poseCalculated.heading()), -3.93701*Math.sin(poseCalculated.heading()))); //Calculate the position of the pollen shooter
+        nectarPose = poseCalculated.plus(new Pose(4.40945*Math.cos(poseCalculated.heading()), 4.40945*Math.sin(poseCalculated.heading()))); //Calculate the position of the nectar shooter
     }
 
     /**
-     * Aims the turret to a specified pose
+     * Aims the turret to a specified pose.
+     * Required to run a pose calculator prior to running this method
      * @param targetPose the pose you are aiming at
      */
     public void aimToPose(Pose targetPose) {
@@ -171,6 +174,7 @@ public class TurretController {
 
     /**
      * Aims a specific turret to a specified pose.
+     * Required to run a pose calculator prior to running this method
      * @param targetPose the pose you are aiming at
      * @param bias the shooter you are biasing. 0 for pollen, and 1 for nectar
      */
