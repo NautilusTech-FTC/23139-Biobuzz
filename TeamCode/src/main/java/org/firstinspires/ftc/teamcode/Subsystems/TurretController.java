@@ -114,8 +114,8 @@ public class TurretController {
     }
 
     private void initControllers() {
-        pollenConsts = new PIDConstants(pp,pi,pd,0.00494177,-0.136332);
-        nectarConsts = new PIDConstants(0,0,0,0.001,0.1);
+        pollenConsts = new PIDConstants(pp,pi,pd,0.0044811,0.758607);
+        nectarConsts = new PIDConstants(0,0,0,0.00471051,0.22888);
 
         pollenController = new PIDFS(pollenConsts);
         nectarController = new PIDFS(nectarConsts);
@@ -201,7 +201,7 @@ public class TurretController {
         pollenController.setTarget(pollenSpeed);
         nectarController.setTarget(nectarSpeed);
 
-        double voltageComp = 12/ctrlHubVoltage.getVoltage();
+        double voltageComp = 1/ctrlHubVoltage.getVoltage();
 
         double pollenPower = pollenController.run(pollenShooter.getVelocity()) * voltageComp;
         double nectarPower = nectarController.run(nectarShooter.getVelocity()) * voltageComp;

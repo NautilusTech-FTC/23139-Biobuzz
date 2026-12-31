@@ -35,7 +35,7 @@ public class flywheelPGrapher extends LinearOpMode {
     public void runOpMode() {
         ctrlHubVoltage = hardwareMap.get(VoltageSensor.class, "Control Hub");
         File json = new File(AppUtil.FIRST_FOLDER + "/json/test.json");
-        flywheel = hardwareMap.get(DcMotorEx.class, "TestMotor");
+        flywheel = hardwareMap.get(DcMotorEx.class, "NectarMotor");
 
         double currentTest = startingValue;
 
@@ -68,7 +68,7 @@ public class flywheelPGrapher extends LinearOpMode {
             telemetry.addData("averageVelocity", averageVelocity);
 
             if (Math.abs(deltaVelocity) < 20 && bufferLoops < 0) {
-                bufferLoops = 40;
+                bufferLoops = 35;
             }
             if (Math.abs(deltaVelocity) > 0) {
                 bufferLoops = -1;
@@ -78,11 +78,11 @@ public class flywheelPGrapher extends LinearOpMode {
             }
             telemetry.addData("extraLoops", bufferLoops);
 
-            if (runtime-testStarted > 3  && bufferLoops == 0) { //test concludes
+            if (runtime-testStarted > 12  && bufferLoops == 0) { //test concludes
                 map.put(currentTest, averageVelocity);
 
                 currentTest -= increment;
-                testStarted = getRuntime();
+                testStarted = runtime;
 
             }
             telemetry.addData("currentTest", currentTest);

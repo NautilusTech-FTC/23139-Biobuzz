@@ -24,7 +24,7 @@ public class MotorStats extends OpMode {
     private DcMotorEx motor;
     @Override
     public void init() {
-        motor = hardwareMap.get(DcMotorEx.class, "TestMotor");
+        motor = hardwareMap.get(DcMotorEx.class, "NectarMotor");
         motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         ctrlHubVoltage = hardwareMap.get(VoltageSensor.class, "Control Hub");
     }
@@ -42,7 +42,7 @@ public class MotorStats extends OpMode {
             motor.setDirection(DcMotorSimple.Direction.REVERSE);
         }
 
-        runShooterAtVolts((0.00494177*speed)-0.136332);
+        runShooterAtVolts((0.00471051*speed)+0.22888);
 
 
 
