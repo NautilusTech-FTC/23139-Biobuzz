@@ -196,7 +196,7 @@ public class MainTeleOp extends OpMode {
         if (intakeTrigger) {
             intake.setPower(0.7);
         } else if (outtakeTrigger) {
-            intake.setPower(-0.25);
+            intake.setPower(-0.4);
         } else {
             intake.setPower(0);
         }

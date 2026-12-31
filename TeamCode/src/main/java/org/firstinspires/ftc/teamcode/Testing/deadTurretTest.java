@@ -1,7 +1,10 @@
 package org.firstinspires.ftc.teamcode.Testing;
 
+import com.bylazar.configurables.annotations.Configurable;
 import com.bylazar.telemetry.PanelsTelemetry;
 import com.bylazar.telemetry.TelemetryManager;
+import com.pedropathing.follower.Follower;
+import com.pedropathing.math.Pose;
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
@@ -9,35 +12,26 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.teamcode.Subsystems.TurretController;
+import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 import java.util.List;
 
 @TeleOp
+@Configurable
 public class deadTurretTest extends LinearOpMode {
-    TurretController turret;
-
-    private List<LynxModule> allHubs;
-
-    TelemetryManager panels = PanelsTelemetry.INSTANCE.getTelemetry();
     boolean calibrated = true;
 
 
     @Override
     public void runOpMode() throws InterruptedException {
-        turret = new TurretController(hardwareMap);
+        TurretController turret = new TurretController(hardwareMap);
+        TelemetryManager panels = PanelsTelemetry.INSTANCE.getTelemetry();
 
-        allHubs = hardwareMap.getAll(LynxModule.class);
-        for (LynxModule hub : allHubs) {
-            hub.setBulkCachingMode(LynxModule.BulkCachingMode.MANUAL);
-        }
+        Follower follower = Constants.create(hardwareMap);
 
         waitForStart();
-        turret.setServo(0);
 
         while (opModeIsActive()) {
-            for (LynxModule hub : allHubs) {
-                hub.clearBulkCache();
-            }
 
             //turret.calibrateEncoder();
 
@@ -50,10 +44,6 @@ public class deadTurretTest extends LinearOpMode {
                 turret.runMotors(0, 0);
             }
 
-            telemetry.addData("ticks", turret.getEncoder());
-            telemetry.addData("zero", turret.getZeroTicks());
-            telemetry.addData("hall", turret.getHall());
-
             if (gamepad1.a) {
                 calibrated = false;
             }
@@ -62,20 +52,18 @@ public class deadTurretTest extends LinearOpMode {
                 if (turret.calibrationRoutine()) {
                     calibrated = true;
 
-                    turret.setServo(0);
+                    turret.setBotPose(new Pose(0, 0, 0));
+
+                    turret.aimToPose(new Pose(16, 0));
                 }
-            }
-            if (gamepad1.b) {
-                turret.turretToAngle(0);
+            } else {
+                turret.turretToAngle(Math.PI);
             }
 
-            panels.addData("ticks", turret.getEncoder());
-            panels.addData("zero", turret.getZeroTicks());
-            panels.addData("hall", turret.getHall());
-            panels.addData("gamepad1.a", gamepad1.a);
-
+            panels.addData("last servo value", turret.turretServoLastValue());
+            panels.addData("targetTicks", turret.targetTicks());
+            panels.addData("encoder", turret.getEncoder());
             panels.update();
-            telemetry.update();
         }
     }
 }

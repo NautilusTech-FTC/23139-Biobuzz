@@ -39,6 +39,7 @@ public class TurretController {
     public static double headingPredict = 1;
 
     private int zeroTicks = 0;
+    public static int turretOffset = 216;
     private int turretPos;
 
 
@@ -228,10 +229,6 @@ public class TurretController {
 
         pollenShooter.setPower(pollenPower);
         nectarShooter.setPower(nectarPower);
-
-        panels.addData("pollenPower", pollenPower*100);
-        panels.addData("pollenVel", pollenShooter.getVelocity());
-        panels.update();
     }
 
     public void runMotors() { //temp just because
@@ -249,7 +246,7 @@ public class TurretController {
 
         turretPos = ((-turretEncoder.getCurrentPosition() % encoderTPR) + encoderTPR) % encoderTPR;
 
-        targetTicks = (zeroTicks + Math.round(targetAngle * encoderConst)) % encoderTPR;
+        targetTicks = (zeroTicks + turretOffset + Math.round(targetAngle * encoderConst)) % encoderTPR;
 
         if (Math.abs(targetTicks-turretPos) > Math.abs((targetTicks + encoderTPR) - turretPos)) {
             targetTicks += encoderTPR;
@@ -281,7 +278,7 @@ public class TurretController {
 
     public boolean calibrationRoutine() {
         encoderCalibrated = false;
-        setServo(turretKS + 0.05);
+        setServo(turretKS + 0.1);
         calibrateEncoder();
         return encoderCalibrated;
     }
