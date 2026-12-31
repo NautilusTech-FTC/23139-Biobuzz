@@ -123,8 +123,11 @@ public class MainTeleOp extends OpMode {
         intake();
         transfer();
 
+        double targetX = Robot.Infoz.alliance == Robot.alliances.RED_ALLIANCE ? 58 : 83.5;
+        double targetY = follower.pose().y() < 70.75 ? 51 : 90.5;
+
         turret.projectPose(follower);
-        turret.aimToPose(new Pose(0,0)); //TODO: make this not 0, 0 maybe? idk
+        turret.aimToPose(new Pose(targetX,targetY));
         turret.runMotors(pollenOn ? 1500 : 0,nectarOn ? 1500 : 0); //TODO: adjust temporary velocity constants
 
         flower.lift(flowerDeploy, flowerLift);
@@ -255,10 +258,10 @@ public class MainTeleOp extends OpMode {
         }
         ManualDrive.driveOrHold(follower, powers);
 
-        field.moveCursor(pose.x(), pose.y());
+        /*field.moveCursor(pose.x(), pose.y());
         field.circle(3);
         field.line(targetX, targetY);
-        field.update();
+        field.update();*/
 
         follower.update();
     }
